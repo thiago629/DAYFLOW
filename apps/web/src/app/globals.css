@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1d2433;
+  --color-muted: #667085;
+  --color-line: #e6e8ee;
+  --color-paper: #f7f7f4;
+  --color-brand: #2f6f5e;
+  --color-brand-soft: #e3efe9;
+  --color-warn: #a15c07;
+  --color-warn-soft: #fdf1dc;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html { color-scheme: light; }
+body { background: var(--color-paper); color: var(--color-ink); }
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-white p-4; }
+  .h1 { @apply text-2xl font-semibold tracking-tight; }
+  .h2 { @apply text-base font-semibold; }
+  .muted { @apply text-sm text-muted; }
+  .input { @apply w-full rounded-xl border border-line bg-white px-3 py-2 text-[15px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
+  .label { @apply mb-1 block text-sm font-medium; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-[15px] font-medium text-white hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm font-medium hover:bg-paper; }
+  .btn-danger { @apply inline-flex items-center justify-center rounded-xl border border-danger/30 bg-white px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft; }
+  .chip { @apply inline-flex items-center rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-muted; }
+  .link { @apply font-medium text-brand underline-offset-2 hover:underline; }
+}
