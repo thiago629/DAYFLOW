@@ -1,5 +1,5 @@
 import { PGlite, type Transaction } from "@electric-sql/pglite";
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 /** Ejecutor mínimo de SQL común a la conexión y a una transacción. */
@@ -45,6 +45,7 @@ async function migrate(db: PGlite) {
 }
 
 export async function createDatabase(opts: { dataDir?: string } = {}): Promise<Database> {
+  if (opts.dataDir) mkdirSync(opts.dataDir, { recursive: true });
   const pg = opts.dataDir ? new PGlite(opts.dataDir) : new PGlite();
   await pg.waitReady;
   await migrate(pg);

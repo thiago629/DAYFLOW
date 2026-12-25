@@ -7,10 +7,15 @@
 | Fase | Estado |
 |---|---|
 | 01 — Master Product Brief | 📝 Entregada (`docs/product/`) |
-| 02 — CTO Architecture & Engineering | 📝 Entregada, **pendiente de revisión** (`docs/architecture/`) |
-| 03–09 | No iniciadas |
+| 02 — CTO Architecture & Engineering | 📝 Entregada (`docs/architecture/`) |
+| 04 — Core (app funcional) | 🧪 Primera versión en `apps/web`, **pendiente de revisión** |
+| 03, 05–09 | No iniciadas |
 
-**Todavía no hay código de aplicación.** Por metodología, no se programa hasta aprobar la arquitectura. La Fase 02 adoptó las recomendaciones de la Fase 01 como decisiones provisionales (ver `docs/architecture/SYSTEM_ARCHITECTURE.md §7`).
+La primera versión funcional está en [`apps/web`](apps/web): tareas, calendario, listas, inventario, presupuesto, hogares compartidos, planificador de comidas con filtro de alérgenos y LIFE SYNC. Qué está probado y qué falta: [IMPLEMENTATION_STATUS](docs/development/IMPLEMENTATION_STATUS.md). Desviaciones respecto a la arquitectura: [ADR-0011](docs/architecture/adr/0011-implementacion-inicial-autocontenida.md).
+
+```bash
+cd apps/web && npm install && npm run dev   # http://localhost:3000
+```
 
 ## Documentación (Fase 01)
 
@@ -41,4 +46,4 @@ Etiquetas usadas en todos los documentos: **[C]** confirmado en el brief · **[R
 | [SECURITY_ARCHITECTURE](docs/architecture/SECURITY_ARCHITECTURE.md) | RLS, funciones privilegiadas, storage, cabeceras, amenazas |
 | [OBSERVABILITY](docs/architecture/OBSERVABILITY.md) | Errores, logs, alertas, privacidad en telemetría, backups |
 | [SCALABILITY_AND_COSTS](docs/architecture/SCALABILITY_AND_COSTS.md) | Coste IA unitario, escenarios 100–100k usuarios, puntos de escalado |
-| [ADRs](docs/architecture/adr/) | 10 decisiones de arquitectura |
+| [ADRs](docs/architecture/adr/) | 11 decisiones de arquitectura |
