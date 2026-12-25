@@ -89,6 +89,11 @@ export async function exportMyData(sql: Sql, ctx: Ctx) {
     meal_plans: await q(`select * from public.meal_plans where owner_user_id=$1 or created_by=$1`),
     budgets: await q(`select * from public.budgets where owner_user_id=$1 or created_by=$1`),
     expenses: await q(`select * from public.expenses where owner_user_id=$1 or created_by=$1`),
+    workout_plans: await q(`select * from public.workout_plans where owner_user_id=$1`),
+    workout_plan_exercises: await q(`select pe.* from public.workout_plan_exercises pe join public.workout_plans p on p.id = pe.plan_id where p.owner_user_id=$1`),
+    workout_sessions: await q(`select * from public.workout_sessions where owner_user_id=$1`),
+    workout_sets: await q(`select w.* from public.workout_sets w join public.workout_sessions s on s.id = w.session_id where s.owner_user_id=$1`),
+    custom_exercises: await q(`select * from public.exercises where owner_user_id=$1`),
     memberships: await q(`select household_id, role, status, joined_at from public.household_memberships where user_id=$1`),
   };
 }

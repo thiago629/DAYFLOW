@@ -3,6 +3,7 @@ import type { Ctx } from "../domain/common";
 import { findOverlaps } from "../domain/planner";
 import { planRequirements } from "../domain/meals";
 import { emit } from "./events";
+import { DomainError } from "../errors";
 
 /**
  * LIFE SYNC ENGINE — reglas deterministas que reaccionan a eventos de dominio.
@@ -213,12 +214,15 @@ export async function decideProposal(db: Database, userId: string, proposalId: s
       return;
     }
     const results: unknown[] = [];
+    const undo: Record<string, unknown>[] = [];
     for (const ch of p.changes) {
       if (ch.op === "calendar.move") {
         await sql.query(`update public.calendar_events set starts_at = $2, ends_at = $3 where id = $1`, [ch.eventId, ch.startsAt, ch.endsAt]);
         // Evento con causalidad y profundidad: la regla de conflictos lo verá con depth+1 (sin bucles infinitos).
         await emit(sql, ctx, "CalendarEventUpdated", { owner_user_id: p.owner_user_id, household_id: p.household_id },
           { eventId: ch.eventId, startsAt: ch.startsAt, endsAt: ch.endsAt }, { causationId: p.event_id, depth: 1, actorKind: "rule" });
+        const prev = ch.prev as { startsAt: string; endsAt: string } | undefined;
+        if (prev) undo.push({ op: "calendar.move", eventId: ch.eventId, startsAt: prev.startsAt, endsAt: prev.endsAt, expectStartsAt: ch.startsAt });
         results.push({ op: ch.op, ok: true });
       } else if (ch.op === "list.add_item") {
         const list = (await sql.query<{ id: string }>(
@@ -228,15 +232,69 @@ export async function decideProposal(db: Database, userId: string, proposalId: s
           ?? (await sql.query<{ id: string }>(
             `insert into public.lists(owner_user_id, household_id, title, list_type, created_by) values ($1,$2,'Compra','grocery',$3) returning id`,
             [p.owner_user_id, p.household_id, userId])).rows[0]!;
-        await sql.query(
-          `insert into public.list_items(list_id, name, ingredient_id, category, origin, origin_ref, created_by) values ($1,$2,$3,$4,'rule',$5,$6)`,
-          [list.id, ch.name, ch.ingredientId ?? null, ch.category ?? "other", p.id, userId]);
+        const item = (await sql.query<{ id: string }>(
+          `insert into public.list_items(list_id, name, ingredient_id, category, origin, origin_ref, created_by) values ($1,$2,$3,$4,'rule',$5,$6) returning id`,
+          [list.id, ch.name, ch.ingredientId ?? null, ch.category ?? "other", p.id, userId])).rows[0]!;
+        undo.push({ op: "list.remove_item", itemId: item.id });
         results.push({ op: ch.op, ok: true, listId: list.id });
       }
     }
     await sql.query(`update public.action_proposals set status = 'accepted', decided_at = now(), decided_by = $2 where id = $1`, [p.id, userId]);
     await supersedeResolvedConflicts(sql);
-    await sql.query(`insert into public.action_executions(proposal_id, actor_user_id, status, result) values ($1,$2,'succeeded',$3)`,
+    await sql.query(
+      `insert into public.action_executions(proposal_id, actor_user_id, status, result, undo_payload, undo_expires_at)
+       values ($1,$2,'succeeded',$3,$4, now() + ($5 || ' hours')::interval)`,
+      [p.id, userId, JSON.stringify(results), undo.length ? JSON.stringify(undo) : null, String(UNDO_WINDOW_HOURS)]);
+  });
+}
+
+// ───────── Deshacer ─────────
+/** Ventana durante la que una propuesta aceptada se puede deshacer. */
+export const UNDO_WINDOW_HOURS = 24;
+
+export interface UndoableRow { id: string; summary: string; decided_at: string; undo_expires_at: string }
+
+export async function listUndoable(sql: Sql): Promise<UndoableRow[]> {
+  return (await sql.query<UndoableRow>(
+    `select p.id, p.summary, p.decided_at::text, x.undo_expires_at::text
+     from public.action_proposals p
+     join lateral (select undo_expires_at, undo_payload from public.action_executions x
+                   where x.proposal_id = p.id and x.status = 'succeeded' order by x.created_at desc limit 1) x on true
+     where p.status = 'accepted' and x.undo_payload is not null and x.undo_expires_at > now()
+     order by p.decided_at desc limit 10`)).rows;
+}
+
+/**
+ * Revierte una propuesta aceptada usando el undo_payload guardado al ejecutarla.
+ * Si el dato cambió después (p. ej. el usuario movió el evento a mano), no se pisa: CONFLICT.
+ * No se emiten eventos: deshacer es una decisión explícita y no debe volver a disparar la misma propuesta.
+ */
+export async function undoProposal(db: Database, userId: string, proposalId: string) {
+  await db.asUser(userId, async (sql) => {
+    const p = (await sql.query<{ id: string; status: string }>(
+      `select id, status from public.action_proposals where id = $1 for update`, [proposalId])).rows[0];
+    if (!p) throw new DomainError("NOT_FOUND");
+    if (p.status !== "accepted") throw new DomainError("BUSINESS_RULE", "UNDO_UNAVAILABLE");
+    const x = (await sql.query<{ undo_payload: { op: string; [k: string]: unknown }[] | null; expired: boolean }>(
+      `select undo_payload, coalesce(undo_expires_at <= now(), true) as expired from public.action_executions
+       where proposal_id = $1 and status = 'succeeded' order by created_at desc limit 1`, [p.id])).rows[0];
+    if (!x?.undo_payload || x.expired) throw new DomainError("BUSINESS_RULE", "UNDO_UNAVAILABLE");
+    const results: unknown[] = [];
+    for (const u of x.undo_payload) {
+      if (u.op === "calendar.move") {
+        const cur = (await sql.query<{ starts_at: string }>(
+          `select starts_at::text from public.calendar_events where id = $1 for update`, [u.eventId])).rows[0];
+        if (!cur) { results.push({ op: u.op, skipped: "deleted" }); continue; }
+        if (new Date(cur.starts_at).getTime() !== new Date(String(u.expectStartsAt)).getTime()) throw new DomainError("CONFLICT", "EVENT_CHANGED");
+        await sql.query(`update public.calendar_events set starts_at = $2, ends_at = $3 where id = $1`, [u.eventId, u.startsAt, u.endsAt]);
+        results.push({ op: u.op, ok: true });
+      } else if (u.op === "list.remove_item") {
+        const r = await sql.query(`delete from public.list_items where id = $1 and completed_at is null returning id`, [u.itemId]);
+        results.push({ op: u.op, ok: r.rows.length > 0 });
+      }
+    }
+    await sql.query(`update public.action_proposals set status = 'undone', decided_at = now(), decided_by = $2 where id = $1`, [p.id, userId]);
+    await sql.query(`insert into public.action_executions(proposal_id, actor_user_id, status, result) values ($1,$2,'undone',$3)`,
       [p.id, userId, JSON.stringify(results)]);
   });
 }

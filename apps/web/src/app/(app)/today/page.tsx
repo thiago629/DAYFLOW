@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { read } from "@/server/session";
 import { base } from "@/server/loaders";
-import { createTaskAction, decideProposalAction, toggleTaskAction } from "@/server/actions";
+import { createTaskAction, decideProposalAction, toggleTaskAction, undoProposalAction } from "@/server/actions";
 import { listTasks, listEvents, localToUtc } from "@/core/domain/planner";
 import { listInventory } from "@/core/domain/inventory";
 import { budgetSummaries, formatMoney } from "@/core/domain/budget";
-import { listProposals } from "@/core/life-sync/engine";
+import { listProposals, listUndoable } from "@/core/life-sync/engine";
 import { SLOT_LABELS, type Slot } from "@/core/domain/meals";
 import { addDays, todayISO } from "@/core/domain/common";
-import { Empty, ErrorBanner, ScopeSelect, ScopeTag, fmtDate, fmtTime } from "@/components/ui";
+import { Empty, ErrorBanner, Notice, ScopeSelect, ScopeTag, fmtDate, fmtTime } from "@/components/ui";
 
 export const metadata = { title: "Hoy" };
 
@@ -19,7 +19,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     const today = todayISO(b.tz);
     const from = localToUtc(`${today}T00:00`, b.tz);
     const to = localToUtc(`${addDays(today, 1)}T00:00`, b.tz);
-    const [tasks, events, inventory, proposals, budgets, meals] = await Promise.all([
+    const [tasks, events, inventory, proposals, budgets, meals, undoable] = await Promise.all([
       listTasks(sql, ctx, { status: "open", dueUntil: today }),
       listEvents(sql, ctx, from, to),
       listInventory(sql, ctx),
@@ -30,9 +30,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
          join public.meal_plans p on p.id = pi.plan_id join public.recipes r on r.id = pi.recipe_id
          where pi.date = $1 and p.status in ('draft','confirmed')
          order by p.status = 'confirmed' desc, array_position(array['breakfast','lunch','snack','dinner'], pi.slot)`, [today]),
+      listUndoable(sql),
     ]);
     const expiring = inventory.filter((i) => i.days_to_expiry !== null && i.days_to_expiry <= 3);
-    return { ...b, today, tasks, events, expiring, proposals, budgets, meals: meals.rows };
+    return { ...b, today, tasks, events, expiring, proposals, budgets, meals: meals.rows, undoable };
   });
 
   const hour = Number(new Intl.DateTimeFormat("es-ES", { hour: "numeric", hourCycle: "h23", timeZone: data.tz }).format(new Date()));
@@ -47,6 +48,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <h1 className="h1">{greet}, {data.profile.display_name}</h1>
       </header>
       <ErrorBanner code={sp.e} />
+      {sp.undone && <Notice>Acción deshecha.</Notice>}
 
       {data.proposals.length > 0 && (
         <section aria-labelledby="sync-h" className="card border-brand/30 bg-brand-soft/40">
@@ -63,6 +65,21 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             ))}
           </ul>
         </section>
+      )}
+
+      {data.undoable.length > 0 && (
+        <details className="card">
+          <summary className="cursor-pointer text-sm font-medium">Acciones recientes de LIFE SYNC ({data.undoable.length})</summary>
+          <ul className="mt-3 space-y-2">
+            {data.undoable.map((u) => (
+              <li key={u.id} className="flex items-center gap-3 text-sm">
+                <span className="flex-1 text-muted">{u.summary}</span>
+                <form action={undoProposalAction}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="back" value="/today" /><button className="btn-ghost py-1">Deshacer</button></form>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">Se puede deshacer durante 24 horas si no has vuelto a cambiar lo mismo a mano.</p>
+        </details>
       )}
 
       <section aria-labelledby="tasks-h" className="card">

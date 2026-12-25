@@ -7,7 +7,8 @@ export type EventType =
   | "MealPlanCreated" | "MealPlanUpdated" | "MealPlanConfirmed"
   | "ShoppingListCreated" | "ShoppingItemCompleted"
   | "InventoryItemUpdated"
-  | "ExpenseRecorded" | "BudgetUpdated";
+  | "ExpenseRecorded" | "BudgetUpdated"
+  | "WorkoutScheduled" | "WorkoutCompleted";
 
 export interface EmitOptions { causationId?: string | null; depth?: number; actorKind?: "user" | "rule" | "assistant" | "system" }
 
