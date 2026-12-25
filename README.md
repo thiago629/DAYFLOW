@@ -6,10 +6,11 @@
 
 | Fase | Estado |
 |---|---|
-| 01 — Master Product Brief | 📝 Documentos entregados, **pendientes de revisión** |
-| 02–09 | No iniciadas |
+| 01 — Master Product Brief | 📝 Entregada (`docs/product/`) |
+| 02 — CTO Architecture & Engineering | 📝 Entregada, **pendiente de revisión** (`docs/architecture/`) |
+| 03–09 | No iniciadas |
 
-**Todavía no hay código de aplicación.** El repositorio estaba vacío al iniciar la Fase 01; por metodología, no se programa hasta aprobar la arquitectura.
+**Todavía no hay código de aplicación.** Por metodología, no se programa hasta aprobar la arquitectura. La Fase 02 adoptó las recomendaciones de la Fase 01 como decisiones provisionales (ver `docs/architecture/SYSTEM_ARCHITECTURE.md §7`).
 
 ## Documentación (Fase 01)
 
@@ -25,3 +26,19 @@
 | [PRODUCT_RISKS](docs/product/PRODUCT_RISKS.md) | Riesgos técnicos, funcionales, comerciales y de privacidad |
 
 Etiquetas usadas en todos los documentos: **[C]** confirmado en el brief · **[R]** recomendación del equipo · **[S]** supuesto por validar.
+
+## Documentación (Fase 02)
+
+| Documento | Contenido |
+|---|---|
+| [SYSTEM_ARCHITECTURE](docs/architecture/SYSTEM_ARCHITECTURE.md) | Vista general, capas, autorización, entornos, decisiones provisionales, contradicciones |
+| [TECH_STACK_DECISIONS](docs/architecture/TECH_STACK_DECISIONS.md) | Stack elegido vs. alternativas; modelos IA con precios verificados |
+| [PROJECT_STRUCTURE](docs/architecture/PROJECT_STRUCTURE.md) | Monorepo, límites de importación, convenciones, entorno, tests |
+| [API_ARCHITECTURE](docs/architecture/API_ARCHITECTURE.md) | Convenciones REST, errores, endpoints, contratos de ejemplo |
+| [AI_ARCHITECTURE](docs/architecture/AI_ARCHITECTURE.md) | Gateway, router, tools, workflows de visión, cuotas, evaluación |
+| [LIFE_SYNC_ENGINE](docs/architecture/LIFE_SYNC_ENGINE.md) | Eventos, outbox, reglas, garantías, automático vs. aprobación |
+| [ASYNC_PROCESSING](docs/architecture/ASYNC_PROCESSING.md) | Cola, tipos de job, estados, reintentos |
+| [SECURITY_ARCHITECTURE](docs/architecture/SECURITY_ARCHITECTURE.md) | RLS, funciones privilegiadas, storage, cabeceras, amenazas |
+| [OBSERVABILITY](docs/architecture/OBSERVABILITY.md) | Errores, logs, alertas, privacidad en telemetría, backups |
+| [SCALABILITY_AND_COSTS](docs/architecture/SCALABILITY_AND_COSTS.md) | Coste IA unitario, escenarios 100–100k usuarios, puntos de escalado |
+| [ADRs](docs/architecture/adr/) | 10 decisiones de arquitectura |

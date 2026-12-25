@@ -23,7 +23,7 @@
 | SEC-5 | Operaciones privilegiadas (aceptar invitación, cambiar roles, transferir propiedad, borrar cuenta) solo en funciones de servidor validadas. |
 | SEC-6 | Clave de servicio y claves de IA solo en servidor; nunca en el bundle cliente. Secretos en el gestor del proveedor de hosting; `.env*` en `.gitignore`; escaneo de secretos en CI. |
 | SEC-7 | Validación de toda entrada en servidor con esquemas; consultas parametrizadas. |
-| SEC-8 | Ficheros: lista blanca de tipos (JPEG, PNG, WebP, HEIC), verificación de firma, tamaño máx. (p. ej. 10 MB [S]), eliminación de EXIF, almacenamiento privado, URLs firmadas ≤ 5–15 min, cuotas por usuario. |
+| SEC-8 | Ficheros: lista blanca de tipos (JPEG, PNG, WebP; HEIC se convierte a JPEG en el cliente, ver SYSTEM_ARCHITECTURE §8), verificación de firma, tamaño máx. (p. ej. 10 MB [S]), eliminación de EXIF, almacenamiento privado, URLs firmadas ≤ 5–15 min, cuotas por usuario. |
 | SEC-9 | Protección IDOR: los IDs nunca bastan; cada acceso se comprueba contra ámbito y rol (RLS + servicio). |
 | SEC-10 | Invitaciones: token aleatorio de alta entropía, almacenado como hash, un solo uso, caducidad, revocables. |
 | SEC-11 | Cabeceras de seguridad: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors`. Cookies `Secure`, `HttpOnly`, `SameSite`. CORS restringido. |
