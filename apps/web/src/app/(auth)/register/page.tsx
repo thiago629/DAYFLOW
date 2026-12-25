@@ -12,6 +12,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       {sp.e === "CONFLICT" ? <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">Ya existe una cuenta con ese email.</p> : <ErrorBanner code={sp.e} />}
       <form action={registerAction} className="card space-y-4">
         <input type="hidden" name="next" value={sp.next ?? ""} />
+        {["utm_source", "utm_medium", "utm_campaign", "utm_content"].map((k) => sp[k] ? <input key={k} type="hidden" name={k} value={sp[k]} /> : null)}
         <div><label className="label" htmlFor="displayName">Tu nombre</label><input className="input" id="displayName" name="displayName" maxLength={60} required autoComplete="given-name" /></div>
         <div><label className="label" htmlFor="email">Email</label><input className="input" id="email" name="email" type="email" required autoComplete="email" /></div>
         <div>

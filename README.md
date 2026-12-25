@@ -11,7 +11,8 @@
 | 04 — Core (app funcional) | ✅ En `main` |
 | 05 — Entrenamiento, deshacer LIFE SYNC, transferir hogar | ✅ En `main` |
 | 06 — Email, tiempo real, avisos, PWA, Postgres, JUST TELL y escaneo con IA | 🧪 En `feat/fase-06-completar`, **pendiente de revisión** |
-| Pagos, push con app cerrada, despliegue | No iniciado (requiere tu autorización o tus cuentas) |
+| 07 — PWA instalable, página /download, QR y campañas, push, cámara y voz | 🧪 En `feat/pwa-qr`, **pendiente de revisión** (`docs/pwa/`) |
+| Pagos, despliegue | No iniciado (requiere tu autorización o tus cuentas) |
 
 La primera versión funcional está en [`apps/web`](apps/web): tareas, calendario, listas, inventario, presupuesto, hogares compartidos, planificador de comidas con filtro de alérgenos, entrenamiento, LIFE SYNC con deshacer, verificación de email y recuperación de contraseña, avisos, actualización entre dispositivos, PWA instalable y asistente IA (texto libre y fotos, desactivado hasta poner una clave). Qué está probado y qué falta: [IMPLEMENTATION_STATUS](docs/development/IMPLEMENTATION_STATUS.md). Desviaciones respecto a la arquitectura: [ADR-0011](docs/architecture/adr/0011-implementacion-inicial-autocontenida.md).
 

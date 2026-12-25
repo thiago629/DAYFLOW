@@ -5,6 +5,7 @@ import { getDb } from "./db";
 import { appUrl, clearSessionCookie, clientKey, formObject, mutate, requireUser, sessionToken, setSessionCookie, withParam } from "./session";
 import * as auth from "@/core/auth";
 import { sendMail } from "@/core/mail";
+import { readUtm, recordSignup } from "@/core/distribution";
 import { toDomainError } from "@/core/errors";
 import * as hh from "@/core/domain/households";
 import * as planner from "@/core/domain/planner";
@@ -34,6 +35,8 @@ export async function registerAction(fd: FormData) {
       console.error(JSON.stringify({ level: "warn", msg: "auth.verification_email_failed", error: String(e) })));
     const { token } = await auth.login(db, { email: s(fd, "email"), password: s(fd, "password") }, await clientKey());
     await setSessionCookie(token);
+    const utm = readUtm(Object.fromEntries(["utm_source", "utm_medium", "utm_campaign", "utm_content"].map((k) => [k, s(fd, k)])));
+    if (utm) await recordSignup(db, utm).catch(() => undefined);
   } catch (e) {
     err = e instanceof ZodError ? "VALIDATION_FAILED" : toDomainError(e).code;
   }

@@ -10,7 +10,7 @@ Este documento separa **lo que está construido y probado** de lo que **no exist
 cd apps/web
 npm install
 npm run dev        # http://localhost:3000  (datos en apps/web/.data/pg)
-npm test           # 52 tests: dominio, seguridad, LIFE SYNC, entreno, email, IA (con doble de pruebas), tiempo real
+npm test           # 63 tests: dominio, seguridad, LIFE SYNC, entreno, email, IA (con doble de pruebas), tiempo real
 npm run typecheck
 npm run build && npm start
 ```
@@ -49,7 +49,10 @@ DATABASE_URL=postgres://dayflow_app:solo-local@127.0.0.1:55432/dayflow npm start
 | Email | Resend si hay `RESEND_API_KEY` + `MAIL_FROM`; si no, en local se guarda en `/dev/mail`; en producción falla con `EMAIL_UNAVAILABLE` | Tests + navegador. **El envío real por Resend no se ha probado** (no hay cuenta) |
 | Tiempo real (Fase 06) | Triggers marcan cada cambio por usuario/hogar (`change_marks`, con RLS); la app consulta `/api/changes` cada 15 s y al volver a la pestaña, y refresca si otro miembro cambió algo (no mientras escribes) | Tests (visibilidad por hogar) + navegador |
 | Avisos (Fase 06) | Tareas que vencen hoy, eventos en 2 h, caducidades, entreno de hoy y propuestas nuevas; sin duplicados; campana con contador; notificación del navegador si das permiso | Tests + navegador |
-| PWA (Fase 06) | Manifest, icono, service worker e instalación; página `/offline`. **No se cachean datos personales** | Build + navegador (SW registrado) |
+| PWA (Fase 07) | Manifest completo con iconos PNG y maskable, SW versionado con aviso «Actualizar», indicador sin conexión, botón de instalar / guía de iPhone, página pública `/download`. **No se cachean datos personales**. Detalle en `docs/pwa/` | Tests + navegador + Lighthouse (PWA 100; móvil: 86/100/100/100). **Sin probar en iPhone/Android reales** |
+| QR y campañas (Fase 07) | `/admin/qr-codes` (solo admins): QR SVG/PNG/transparente, folleto A5, póster A4, story y post; estadísticas agregadas sin datos personales; sin dominio → marcado STAGING | Tests que **decodifican** los QR + navegador |
+| Push (Fase 07) | Web Push VAPID, suscripción por dispositivo, cron `/api/cron/push`, baja al cerrar sesión | Tests con emisor simulado. **No se ha recibido un push real** (requiere HTTPS y cron) |
+| Cámara y voz (Fase 07) | Hacer foto o elegir de galería, reducción en el móvil, progreso de subida y cancelar; dictado con el reconocimiento de voz del navegador cuando existe (el texto siempre funciona) | Build + navegador (sin IA no se puede completar el escaneo) |
 | Postgres real (Fase 06) | `DATABASE_URL` usa postgres.js; migraciones con bloqueo consultivo; RLS idéntica | **Los 52 tests pasan contra Postgres 17** (contenedor local, usuario no superusuario con BYPASSRLS) |
 | JUST TELL DAYFLOW (Fase 06) | Texto libre → la IA devuelve tareas, eventos, compra, gastos y entrenos (salida estructurada validada con Zod) → **propuesta**: marcas qué aplicar, se ejecuta con las validaciones del dominio y RLS, y se puede deshacer 24 h. El ámbito (personal/hogar) lo decide el usuario, no la IA. 30/hora | Tests con un doble de IA **solo en tests**. **Sin clave real: no se ha llamado a la API** |
 | Escaneo de despensa y tickets (Fase 06) | Foto (JPEG/PNG/WebP ≤ 5 MB, se comprueba la firma del fichero) → alimentos con confianza (los de confianza baja vienen desmarcados) o ticket → gasto + alimentos. La foto no se guarda. 20/hora | Tests con doble de IA. **Sin clave real: no se ha llamado a la API** |
@@ -58,7 +61,9 @@ DATABASE_URL=postgres://dayflow_app:solo-local@127.0.0.1:55432/dayflow npm start
 ## No construido (pendiente)
 
 - **Planes de pago / entitlements**: no se construyen sin tu autorización expresa.
-- **Push con la app cerrada**: requiere desplegar con HTTPS y claves VAPID. Ahora los avisos llegan con la app abierta (o en segundo plano en la pestaña).
+- **Push con la app cerrada**: código hecho; falta desplegar con HTTPS, claves VAPID de producción y un cron.
+- **Voz con proveedor propio** (grabar audio y transcribir en servidor): no hecho; requeriría un servicio de transcripción (de pago). Ahora se usa el dictado del navegador cuando existe.
+- **Escritura sin conexión** con cola de sincronización: no hecha (decisión: shell seguro primero).
 - **Offline con datos**: la PWA muestra una página sin conexión; no guarda datos personales en el dispositivo (decisión de privacidad).
 - i18n más allá de es-ES.
 - Deshacer la sincronización automática plan → lista de compra (se recalcula sola; no tiene botón de deshacer).

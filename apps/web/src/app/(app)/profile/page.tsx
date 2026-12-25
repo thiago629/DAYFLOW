@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { read } from "@/server/session";
 import { base } from "@/server/loaders";
-import { deleteAccountAction, logoutAction, updateProfileAction } from "@/server/actions";
+import { deleteAccountAction, updateProfileAction } from "@/server/actions";
+import { LogoutButton } from "@/components/LogoutButton";
 import { ErrorBanner, Notice, PageHeader } from "@/components/ui";
 import { aiConfigured } from "@/core/ai/gateway";
 
@@ -52,8 +53,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </section>
 
         <div className="flex flex-wrap gap-2">
-          <form action={logoutAction}><button className="btn-ghost">Cerrar sesión</button></form>
-          <form action={logoutAction}><input type="hidden" name="all" value="1" /><button className="btn-ghost">Cerrar sesión en todos los dispositivos</button></form>
+          <LogoutButton>Cerrar sesión</LogoutButton>
+          <LogoutButton all>Cerrar sesión en todos los dispositivos</LogoutButton>
         </div>
       </div>
     </>
