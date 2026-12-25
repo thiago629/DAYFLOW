@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { read } from "@/server/session";
 import { base } from "@/server/loaders";
-import { addDependentAction, changeRoleAction, createHouseholdAction, createInvitationAction, removeDependentAction, removeMemberAction, revokeInvitationAction } from "@/server/actions";
+import { addDependentAction, changeRoleAction, createHouseholdAction, createInvitationAction, removeDependentAction, removeMemberAction, revokeInvitationAction, transferOwnershipAction } from "@/server/actions";
 import { getHousehold } from "@/core/domain/households";
 import { Empty, ErrorBanner, Notice, PageHeader, SubNav, fmtDate } from "@/components/ui";
 import { HOME_NAV } from "@/components/nav";
@@ -26,6 +26,7 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
       <SubNav items={HOME_NAV} active="/home/household" />
       <ErrorBanner code={sp.e} />
       {sp.joined && <Notice>Te has unido al hogar.</Notice>}
+      {sp.transferred && <Notice>Propiedad transferida. Ahora eres administrador.</Notice>}
       {d.households.length > 1 && (
         <nav className="mb-4 flex flex-wrap gap-2" aria-label="Hogares">
           {d.households.map((x) => <Link key={x.id} href={`/home/household?h=${x.id}`} className={x.id === d.house?.id ? "btn py-1.5 text-sm" : "btn-ghost"}>{x.name}</Link>)}
@@ -58,6 +59,24 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
               ))}
             </ul>
           </section>
+
+          {d.house.myRole === "owner" && (
+            <details className="card">
+              <summary className="cursor-pointer font-medium">Transferir la propiedad</summary>
+              {d.house.members.length < 2 ? <p className="muted mt-2">Necesitas otro miembro en el hogar para poder transferirlo.</p> : (
+                <form action={transferOwnershipAction} className="mt-3 grid gap-2">
+                  <input type="hidden" name="householdId" value={d.house.id} />
+                  <p className="muted">La otra persona pasará a ser propietaria y tú quedarás como administrador. Necesario si quieres salir del hogar o borrar tu cuenta.</p>
+                  <select name="userId" className="input" aria-label="Nuevo propietario" required>
+                    {d.house.members.filter((m) => m.user_id !== d.me).map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}
+                  </select>
+                  <label className="label" htmlFor="tr-confirm">Escribe TRANSFERIR para confirmar</label>
+                  <input id="tr-confirm" name="confirm" className="input" required autoComplete="off" />
+                  <div><button className="btn-danger">Transferir</button></div>
+                </form>
+              )}
+            </details>
+          )}
 
           {canManage && (
             <section className="card">

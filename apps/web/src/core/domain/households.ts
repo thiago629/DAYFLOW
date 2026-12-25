@@ -85,3 +85,8 @@ export async function removeDependent(sql: Sql, _ctx: Ctx, id: string) {
   const r = await sql.query(`delete from public.dependent_profiles where id = $1 returning id`, [uuid.parse(id)]);
   if (!r.rows.length) throw new DomainError("NOT_FOUND");
 }
+
+/** El owner cede la propiedad a otro miembro activo; él pasa a admin. Requerido antes de salir o borrar la cuenta. */
+export async function transferOwnership(sql: Sql, _ctx: Ctx, householdId: string, newOwnerId: string) {
+  await sql.query(`select public.transfer_household_ownership($1, $2)`, [uuid.parse(householdId), uuid.parse(newOwnerId)]);
+}

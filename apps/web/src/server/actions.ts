@@ -12,7 +12,8 @@ import * as inv from "@/core/domain/inventory";
 import * as budget from "@/core/domain/budget";
 import * as meals from "@/core/domain/meals";
 import * as profile from "@/core/domain/profile";
-import { decideProposal } from "@/core/life-sync/engine";
+import * as wk from "@/core/domain/workouts";
+import { decideProposal, undoProposal } from "@/core/life-sync/engine";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 const back = (fd: FormData, fallback: string) => {
@@ -168,6 +169,21 @@ export async function decideProposalAction(fd: FormData) {
   await mutate(err ? withParam(to, "e", err) : to, async () => undefined);
 }
 
+export async function undoProposalAction(fd: FormData) {
+  const userId = await requireUser();
+  const to = back(fd, "/today");
+  let err: string | null = null;
+  try { await undoProposal(await getDb(), userId, s(fd, "id")); } catch (e) { err = toDomainError(e).code; }
+  await mutate(err ? withParam(to, "e", err) : withParam(to, "undone", "1"), async () => undefined);
+}
+
+export async function transferOwnershipAction(fd: FormData) {
+  const householdId = s(fd, "householdId");
+  const to = `/home/household?h=${householdId}`;
+  if (s(fd, "confirm") !== "TRANSFERIR") redirect(withParam(to, "e", "VALIDATION_FAILED"));
+  await mutate(to, (sql, ctx) => hh.transferOwnership(sql, ctx, householdId, s(fd, "userId")), { to: () => withParam(to, "transferred", "1") });
+}
+
 // ───────── Listas ─────────
 export async function createListAction(fd: FormData) {
   await mutate("/lists", (sql, ctx) => lists.createList(sql, ctx, formObject(fd)), { to: (id) => `/lists/${id}` });
@@ -266,4 +282,58 @@ export async function confirmMealPlanAction(fd: FormData) {
 export async function archiveMealPlanAction(fd: FormData) {
   const planId = s(fd, "planId");
   await mutate(`/plan/meals/${planId}`, (sql, ctx) => meals.archiveMealPlan(sql, ctx, planId), { to: () => "/plan/meals" });
+}
+
+// ───────── Entrenamiento ─────────
+export async function createWorkoutPlanAction(fd: FormData) {
+  await mutate("/plan/workouts", (sql, ctx) => wk.createPlan(sql, ctx, formObject(fd)), { to: (id) => `/plan/workouts/${id}` });
+}
+
+export async function archiveWorkoutPlanAction(fd: FormData) {
+  const planId = s(fd, "planId");
+  await mutate(`/plan/workouts/${planId}`, (sql, ctx) => wk.setPlanArchived(sql, ctx, planId, s(fd, "archived") === "1"), { to: () => "/plan/workouts" });
+}
+
+export async function addPlanExerciseAction(fd: FormData) {
+  const planId = s(fd, "planId");
+  await mutate(`/plan/workouts/${planId}`, (sql, ctx) => wk.addPlanExercise(sql, ctx, formObject(fd)));
+}
+
+export async function removePlanExerciseAction(fd: FormData) {
+  await mutate(`/plan/workouts/${s(fd, "planId")}`, (sql, ctx) => wk.removePlanExercise(sql, ctx, s(fd, "id")));
+}
+
+export async function createExerciseAction(fd: FormData) {
+  await mutate(back(fd, "/plan/workouts"), (sql, ctx) => wk.createExercise(sql, ctx, formObject(fd)));
+}
+
+export async function scheduleWorkoutAction(fd: FormData) {
+  await mutate(back(fd, "/plan/workouts"), async (sql, ctx) => {
+    const p = await profile.getProfile(sql, ctx);
+    return wk.scheduleSession(sql, ctx, { ...formObject(fd), timezone: p.timezone });
+  }, { to: (id) => `/plan/workouts/session/${id}` });
+}
+
+export async function logSetAction(fd: FormData) {
+  const sessionId = s(fd, "sessionId");
+  await mutate(`/plan/workouts/session/${sessionId}`, (sql, ctx) => wk.logSet(sql, ctx, formObject(fd)));
+}
+
+export async function deleteSetAction(fd: FormData) {
+  await mutate(`/plan/workouts/session/${s(fd, "sessionId")}`, (sql, ctx) => wk.deleteSet(sql, ctx, s(fd, "id")));
+}
+
+export async function completeWorkoutAction(fd: FormData) {
+  const sessionId = s(fd, "sessionId");
+  await mutate(`/plan/workouts/session/${sessionId}`, (sql, ctx) => wk.completeSession(sql, ctx, formObject(fd)), { to: () => `/plan/workouts/session/${sessionId}?done=1` });
+}
+
+export async function skipWorkoutAction(fd: FormData) {
+  const sessionId = s(fd, "sessionId");
+  await mutate(`/plan/workouts/session/${sessionId}`, (sql, ctx) => wk.skipSession(sql, ctx, sessionId), { to: () => "/plan/workouts" });
+}
+
+export async function deleteWorkoutAction(fd: FormData) {
+  const sessionId = s(fd, "sessionId");
+  await mutate(`/plan/workouts/session/${sessionId}`, (sql, ctx) => wk.deleteSession(sql, ctx, sessionId), { to: () => "/plan/workouts" });
 }

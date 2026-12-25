@@ -1,6 +1,6 @@
-# Estado de implementación — Fase 04 (core)
+# Estado de implementación — Fases 04 y 05
 
-Fecha: 2026-12-25 · Rama: `feat/fase-04-core` · App: `apps/web`
+Fecha: 2026-12-25 · App: `apps/web` · Fase 04 en `main`; Fase 05 en `feat/fase-05-entreno-y-mejoras`
 
 Este documento separa **lo que está construido y probado** de lo que **no existe todavía**. Nada de lo marcado como pendiente debe presentarse como funcionalidad.
 
@@ -10,7 +10,7 @@ Este documento separa **lo que está construido y probado** de lo que **no exist
 cd apps/web
 npm install
 npm run dev        # http://localhost:3000  (datos en apps/web/.data/pg)
-npm test           # 24 tests: dominio, seguridad y LIFE SYNC
+npm test           # 37 tests: dominio, seguridad, LIFE SYNC y entreno
 npm run typecheck
 npm run build && npm start
 ```
@@ -32,6 +32,9 @@ npm run build && npm start
 | Comidas | 16 recetas revisadas, 54 ingredientes, 14 alérgenos UE. Planificador determinista; **filtro duro de alérgenos** (contiene + trazas) revalidado en servidor al cambiar receta; aviso «verificar etiquetas» en ingredientes procesados | Tests (5 semillas) + navegador |
 | Salud/RGPD | Consentimiento explícito para alergias (exigido también por trigger en BD), retirada que borra los datos, compartir dieta con el hogar desactivado por defecto, exportación JSON | Tests + navegador |
 | LIFE SYNC | Plan confirmado → lista de compra (solo toca items `origin=meal_plan`), descuenta inventario confirmado, se recalcula al cambiar el inventario; conflictos de calendario → propuesta aceptable; «se acabó» → propuesta de añadir a la lista. Idempotente, sin bucles (profundidad ≤ 3) | Tests + navegador |
+| Entrenamiento (Fase 05) | 25 ejercicios curados + propios, rutinas (series/reps/peso/descanso), programar sesión (crea evento personal en el calendario), registrar series, completar con esfuerzo, saltar (libera el hueco), historial, mejores marcas y resumen semanal. **Estrictamente personal** (RLS: ni el hogar lo ve) | Tests (incluido aislamiento RLS) + navegador |
+| Deshacer LIFE SYNC (Fase 05) | Las propuestas aceptadas guardan cómo revertirse; botón «Deshacer» en Hoy durante 24 h. No pisa cambios manuales posteriores (CONFLICT). Deshacer no vuelve a generar la misma propuesta | Tests + navegador |
+| Transferir hogar (Fase 05) | El owner cede la propiedad a otro miembro activo (confirmación escribiendo TRANSFERIR) y pasa a admin; después puede salir o borrar su cuenta | Tests |
 | Asistente IA | Resumen del día vía Anthropic (`claude-haiku-5-5`) con datos minimizados y límite 20/hora | **Solo el camino «no configurado» está probado.** El camino con clave real no se ha ejecutado (no hay clave) |
 
 ## No construido (pendiente)
@@ -39,12 +42,10 @@ npm run build && npm start
 - Verificación de email y recuperación de contraseña (requiere proveedor de email).
 - Escaneo de despensa por foto (SCAN MY HOME) y tickets (SMART RECEIPTS).
 - JUST TELL DAYFLOW (entrada por lenguaje natural con IA) y herramientas del asistente.
-- Módulo de entrenamiento.
 - Tiempo real entre dispositivos (ahora hay que recargar para ver cambios de otro miembro).
 - Notificaciones push, PWA offline, i18n más allá de es-ES.
 - Planes de pago / entitlements.
-- Deshacer acciones de LIFE SYNC ya aplicadas (se registran, pero no hay botón de deshacer).
-- Transferir la propiedad de un hogar desde la UI.
+- Deshacer la sincronización automática plan → lista de compra (se recalcula sola; no tiene botón de deshacer).
 
 ## Riesgos conocidos
 
