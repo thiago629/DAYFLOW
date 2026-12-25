@@ -18,7 +18,7 @@ export default async function NewMealPlan({ searchParams }: { searchParams: Prom
   const allergies = d.restrictions.filter((r) => r.allergen_code);
   return (
     <>
-      <PageHeader title="Nuevo plan de comidas" />
+      <PageHeader icon="meal" tone="peach" title="Nuevo plan de comidas" />
       {sp.e === "BUSINESS_RULE" ? <Notice tone="warn">No hay recetas compatibles con todas las alergias registradas para esas comidas. Prueba con otras franjas.</Notice> : <ErrorBanner code={sp.e} />}
       <form action={createMealPlanAction} className="card grid gap-4 md:grid-cols-2">
         <div className="md:col-span-2"><label className="label" htmlFor="m-name">Nombre</label><input id="m-name" name="name" className="input" defaultValue="Plan semanal" maxLength={80} /></div>

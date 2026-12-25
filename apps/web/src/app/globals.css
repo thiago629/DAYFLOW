@@ -11,20 +11,38 @@
   --color-warn-soft: #fdf1dc;
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
+  --color-sky: #3b7fc4;
+  --color-sky-soft: #e4effa;
+  --color-peach: #d9673d;
+  --color-peach-soft: #fdebe2;
+  --color-rose: #c43d63;
+  --color-rose-soft: #fce7ee;
+  --color-violet: #7059c4;
+  --color-violet-soft: #eeeafb;
+  --color-sun: #f2b544;
+  --color-sun-soft: #fdf3dc;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html { color-scheme: light; }
-body { background: var(--color-paper); color: var(--color-ink); }
+body {
+  color: var(--color-ink);
+  background:
+    radial-gradient(60rem 30rem at 110% -10%, #e3efe9 0%, transparent 60%),
+    radial-gradient(40rem 24rem at -20% 0%, #fdf3dc 0%, transparent 55%),
+    var(--color-paper);
+  background-attachment: fixed;
+}
 
 @layer components {
-  .card { @apply rounded-2xl border border-line bg-white p-4; }
-  .h1 { @apply text-2xl font-semibold tracking-tight; }
+  .card { @apply rounded-2xl border border-line/70 bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04),0_6px_18px_-8px_rgba(16,24,40,.08)]; }
+  .card-hover { @apply transition hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(16,24,40,.05),0_14px_28px_-12px_rgba(16,24,40,.16)]; }
+  .h1 { @apply text-2xl font-bold tracking-tight md:text-[28px]; }
   .h2 { @apply text-base font-semibold; }
   .muted { @apply text-sm text-muted; }
   .input { @apply w-full rounded-xl border border-line bg-white px-3 py-2 text-[15px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
   .label { @apply mb-1 block text-sm font-medium; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-[15px] font-medium text-white hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#3a8670] to-brand px-4 py-2 text-[15px] font-medium text-white shadow-sm shadow-brand/20 hover:brightness-110 active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50; }
   .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm font-medium hover:bg-paper; }
   .btn-danger { @apply inline-flex items-center justify-center rounded-xl border border-danger/30 bg-white px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft; }
   .chip { @apply inline-flex items-center rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-muted; }

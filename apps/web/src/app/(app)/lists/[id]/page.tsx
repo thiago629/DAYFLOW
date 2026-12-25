@@ -50,7 +50,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
         <button className="btn">Añadir</button>
       </form>
 
-      {open.length === 0 ? <Empty>Lista vacía. Escribe varios productos separados por comas.</Empty> : (
+      {open.length === 0 ? <Empty icon="list" tone="sky">Lista vacía. Escribe varios productos separados por comas.</Empty> : (
         <div className="space-y-4">
           {[...groups.entries()].map(([cat, items]) => (
             <section key={cat} className="card py-2">

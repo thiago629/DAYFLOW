@@ -22,7 +22,7 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
   const canManage = d.house?.myRole === "owner" || d.house?.myRole === "admin";
   return (
     <>
-      <PageHeader title="Casa" subtitle="Lo que tienes, lo que gastas y quién vive contigo" />
+      <PageHeader icon="home" tone="peach" title="Casa" subtitle="Lo que tienes, lo que gastas y quién vive contigo" />
       <SubNav items={HOME_NAV} active="/home/household" />
       <ErrorBanner code={sp.e} />
       {sp.joined && <Notice>Te has unido al hogar.</Notice>}
@@ -32,7 +32,7 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
           {d.households.map((x) => <Link key={x.id} href={`/home/household?h=${x.id}`} className={x.id === d.house?.id ? "btn py-1.5 text-sm" : "btn-ghost"}>{x.name}</Link>)}
         </nav>
       )}
-      {!d.house ? <Empty>No perteneces a ningún hogar todavía.</Empty> : (
+      {!d.house ? <Empty icon="home" tone="peach">No perteneces a ningún hogar todavía.</Empty> : (
         <div className="space-y-5">
           <section className="card">
             <h2 className="h2 mb-3">{d.house.name} · miembros</h2>

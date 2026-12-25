@@ -14,7 +14,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const zones = ZONES.includes(d.profile.timezone) ? ZONES : [d.profile.timezone, ...ZONES];
   return (
     <>
-      <PageHeader title="Perfil" />
+      <PageHeader icon="user" tone="violet" title="Perfil" />
       {sp.e === "BUSINESS_RULE" ? <Notice tone="warn">Eres propietario de un hogar con más miembros. Hazle administrador a otra persona y pide que te sustituya antes de borrar tu cuenta.</Notice> : <ErrorBanner code={sp.e} />}
       {sp.ok && <Notice>Cambios guardados.</Notice>}
       <div className="space-y-5">

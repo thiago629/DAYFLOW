@@ -18,7 +18,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   for (const it of d.items) groups.set(it.location_name ?? "Sin ubicación", [...(groups.get(it.location_name ?? "Sin ubicación") ?? []), it]);
   return (
     <>
-      <PageHeader title="Casa" subtitle="Lo que tienes, lo que gastas y quién vive contigo" />
+      <PageHeader icon="home" tone="peach" title="Casa" subtitle="Lo que tienes, lo que gastas y quién vive contigo" />
       <SubNav items={HOME_NAV} active="/home" />
       <ErrorBanner code={sp.e} />
       <form action={addInventoryAction} className="card mb-5 grid gap-3 md:grid-cols-6">
@@ -33,7 +33,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         <p className="muted md:col-span-6">Si no indicas cantidad, se guarda como «desconocida» y no se descuenta de las compras del plan.</p>
         <div className="md:col-span-6"><button className="btn">Añadir</button></div>
       </form>
-      {d.items.length === 0 ? <Empty>El inventario está vacío. También puedes pasar productos aquí desde una lista de la compra.</Empty> : (
+      {d.items.length === 0 ? <Empty icon="fridge" tone="rose">El inventario está vacío. También puedes pasar productos aquí desde una lista de la compra.</Empty> : (
         <div className="space-y-4">
           {[...groups.entries()].map(([loc, items]) => (
             <section key={loc} className="card">

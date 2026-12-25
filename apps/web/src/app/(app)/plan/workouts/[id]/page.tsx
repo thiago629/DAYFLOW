@@ -24,7 +24,7 @@ export default async function WorkoutPlanPage({ params, searchParams }: { params
       <ErrorBanner code={sp.e} />
       <section className="card mb-5">
         <h2 className="h2 mb-3">Ejercicios</h2>
-        {d.plan.exercises.length === 0 ? <Empty>Añade ejercicios a la rutina.</Empty> : (
+        {d.plan.exercises.length === 0 ? <Empty icon="dumbbell" tone="brand">Añade ejercicios a la rutina.</Empty> : (
           <ol className="divide-y divide-line">
             {d.plan.exercises.map((e, i) => (
               <li key={e.id} className="flex items-center gap-3 py-2 text-sm">

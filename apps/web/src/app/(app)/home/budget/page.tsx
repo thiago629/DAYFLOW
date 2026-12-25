@@ -27,12 +27,12 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   });
   return (
     <>
-      <PageHeader title="Casa" subtitle="Lo que tienes, lo que gastas y quién vive contigo" />
+      <PageHeader icon="home" tone="peach" title="Casa" subtitle="Lo que tienes, lo que gastas y quién vive contigo" />
       <SubNav items={HOME_NAV} active="/home/budget" />
       <ErrorBanner code={sp.e} />
 
       <section className="mb-5 space-y-3">
-        {d.budgets.length === 0 ? <Empty>No hay presupuestos todavía.</Empty> : d.budgets.map((b) => {
+        {d.budgets.length === 0 ? <Empty icon="wallet" tone="violet">No hay presupuestos todavía.</Empty> : d.budgets.map((b) => {
           const pct = b.amount_minor ? Math.round((b.spent_minor / b.amount_minor) * 100) : 0;
           return (
             <div key={b.id} className="card">
@@ -82,7 +82,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
 
       <section className="card mt-5">
         <h2 className="h2 mb-3">Últimos gastos</h2>
-        {d.expenses.length === 0 ? <Empty>Sin gastos registrados.</Empty> : (
+        {d.expenses.length === 0 ? <Empty icon="wallet" tone="violet">Sin gastos registrados.</Empty> : (
           <ul className="divide-y divide-line">
             {d.expenses.map((x) => (
               <li key={x.id} className="flex items-center gap-3 py-2 text-sm">

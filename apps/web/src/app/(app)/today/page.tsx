@@ -9,7 +9,8 @@ import { listProposals, listUndoable } from "@/core/life-sync/engine";
 import { SLOT_LABELS, type Slot } from "@/core/domain/meals";
 import { addDays, todayISO } from "@/core/domain/common";
 import { ProposalCard } from "@/components/ProposalCard";
-import { Empty, ErrorBanner, Notice, ScopeSelect, ScopeTag, fmtDate, fmtTime } from "@/components/ui";
+import { Empty, ErrorBanner, Notice, ScopeSelect, ScopeTag, SectionHead, fmtDate, fmtTime } from "@/components/ui";
+import { HeroScene, Icon } from "@/components/art";
 
 export const metadata = { title: "Hoy" };
 
@@ -44,12 +45,21 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-5">
-      <header>
-        <p className="muted first-letter:uppercase">{fmtDate(data.today, { weekday: "long", day: "numeric", month: "long" })}</p>
-        <h1 className="h1">{greet}, {data.profile.display_name}</h1>
-        <Link href="/assistant" className="mt-3 inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm text-muted hover:text-ink">
-          Dile algo a DAYFLOW o escanea una foto →
-        </Link>
+      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2f6f5e] via-[#3a8670] to-[#5aa88a] p-5 text-white shadow-lg shadow-brand/20 md:p-7">
+        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10" />
+        <HeroScene className="pointer-events-none absolute -bottom-2 -right-6 w-[58%] max-w-[380px] opacity-60 sm:right-0 sm:opacity-95 md:w-[48%]" />
+        <div className="relative sm:max-w-[60%] md:max-w-[55%]">
+          <p className="text-sm text-white/80 first-letter:uppercase">{fmtDate(data.today, { weekday: "long", day: "numeric", month: "long" })}</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight md:text-3xl">{greet}, {data.profile.display_name}</h1>
+          <ul className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium">
+            <li className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur">{data.tasks.length} {data.tasks.length === 1 ? "tarea" : "tareas"}</li>
+            <li className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur">{data.events.length} {data.events.length === 1 ? "evento" : "eventos"}</li>
+            {data.expiring.length > 0 && <li className="rounded-full bg-[#ffd27a] px-2.5 py-1 text-[#6b4a00]">{data.expiring.length} caduca pronto</li>}
+          </ul>
+          <Link href="/assistant" className="mt-4 inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-white px-3.5 py-2 text-sm font-medium text-brand shadow-sm transition hover:shadow-md">
+            <Icon name="sparkle" className="size-4" /> Dile algo a DAYFLOW
+          </Link>
+        </div>
       </header>
       <ErrorBanner code={sp.e} />
       {sp.undone && <Notice>Acción deshecha.</Notice>}
@@ -58,7 +68,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
       {data.proposals.length > 0 && (
         <section aria-labelledby="sync-h" className="card border-brand/30 bg-brand-soft/40">
-          <h2 id="sync-h" className="h2 mb-3">Sugerencias pendientes</h2>
+          <SectionHead id="sync-h" title="Sugerencias pendientes" icon="sync" tone="brand" />
           <ul className="space-y-3">
             {data.proposals.map((p) => <ProposalCard key={p.id} p={p} back="/today" />)}
           </ul>
@@ -81,8 +91,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       )}
 
       <section aria-labelledby="tasks-h" className="card">
-        <div className="mb-3 flex items-center justify-between"><h2 id="tasks-h" className="h2">Tareas de hoy</h2><Link href="/plan" className="link text-sm">Todas</Link></div>
-        {data.tasks.length === 0 ? <Empty>Nada pendiente para hoy.</Empty> : (
+        <SectionHead id="tasks-h" title="Tareas de hoy" icon="tasks" tone="brand" href="/plan" linkLabel="Todas" />
+        {data.tasks.length === 0 ? <Empty icon="check" tone="brand">Nada pendiente para hoy. ¡Día libre!</Empty> : (
           <ul className="divide-y divide-line">
             {data.tasks.map((t) => (
               <li key={t.id} className="flex items-center gap-3 py-2">
@@ -103,18 +113,18 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <form action={createTaskAction} className="mt-3 flex gap-2">
           <input type="hidden" name="dueDate" value={data.today} /><input type="hidden" name="back" value="/today" />
           <input name="title" className="input" placeholder="Añadir tarea para hoy" required maxLength={120} aria-label="Nueva tarea" />
-          <div className="w-36 shrink-0"><ScopeSelect households={data.households} defaultValue="personal" /></div>
+          {data.households.length > 0 ? <div className="w-36 shrink-0"><ScopeSelect households={data.households} defaultValue="personal" /></div> : <ScopeSelect households={data.households} />}
           <button className="btn">Añadir</button>
         </form>
       </section>
 
       <div className="grid gap-5 md:grid-cols-2">
         <section aria-labelledby="ev-h" className="card">
-          <div className="mb-3 flex items-center justify-between"><h2 id="ev-h" className="h2">Agenda</h2><Link href="/plan/calendar" className="link text-sm">Calendario</Link></div>
-          {data.events.length === 0 ? <Empty>Sin eventos hoy.</Empty> : (
+          <SectionHead id="ev-h" title="Agenda" icon="calendar" tone="sky" href="/plan/calendar" linkLabel="Calendario" />
+          {data.events.length === 0 ? <Empty icon="calendar" tone="sky">Sin eventos hoy.</Empty> : (
             <ul className="space-y-2">
               {data.events.map((e) => (
-                <li key={e.id} className="flex gap-3 text-sm">
+                <li key={e.id} className="flex gap-3 rounded-lg border-l-4 border-sky bg-sky-soft/60 px-3 py-2 text-sm">
                   <span className="w-24 shrink-0 tabular-nums text-muted">{fmtTime(e.starts_at, data.tz)}–{fmtTime(e.ends_at, data.tz)}</span>
                   <span className="flex-1">{e.title}</span>
                 </li>
@@ -124,8 +134,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </section>
 
         <section aria-labelledby="meal-h" className="card">
-          <div className="mb-3 flex items-center justify-between"><h2 id="meal-h" className="h2">Comidas</h2><Link href="/plan/meals" className="link text-sm">Planes</Link></div>
-          {meals.length === 0 ? <Empty>Sin plan para hoy. <Link className="link" href="/plan/meals/new">Crear plan</Link></Empty> : (
+          <SectionHead id="meal-h" title="Comidas" icon="meal" tone="peach" href="/plan/meals" linkLabel="Planes" />
+          {meals.length === 0 ? <Empty icon="meal" tone="peach">Sin plan para hoy. <Link className="link" href="/plan/meals/new">Crear plan</Link></Empty> : (
             <ul className="space-y-2 text-sm">
               {meals.map((m) => (
                 <li key={m.slot} className="flex gap-3"><span className="w-20 shrink-0 text-muted">{SLOT_LABELS[m.slot]}</span>
@@ -137,8 +147,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </section>
 
         <section aria-labelledby="exp-h" className="card">
-          <div className="mb-3 flex items-center justify-between"><h2 id="exp-h" className="h2">Caduca pronto</h2><Link href="/home" className="link text-sm">Inventario</Link></div>
-          {data.expiring.length === 0 ? <Empty>Nada caduca en los próximos 3 días.</Empty> : (
+          <SectionHead id="exp-h" title="Caduca pronto" icon="fridge" tone="rose" href="/home" linkLabel="Inventario" />
+          {data.expiring.length === 0 ? <Empty icon="fridge" tone="rose">Nada caduca en los próximos 3 días.</Empty> : (
             <ul className="space-y-1 text-sm">
               {data.expiring.map((i) => (
                 <li key={i.id} className="flex justify-between"><span>{i.name}</span>
@@ -149,8 +159,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </section>
 
         <section aria-labelledby="bud-h" className="card">
-          <div className="mb-3 flex items-center justify-between"><h2 id="bud-h" className="h2">Presupuesto</h2><Link href="/home/budget" className="link text-sm">Detalle</Link></div>
-          {data.budgets.length === 0 ? <Empty>Sin presupuestos. <Link className="link" href="/home/budget">Crear uno</Link></Empty> : (
+          <SectionHead id="bud-h" title="Presupuesto" icon="wallet" tone="violet" href="/home/budget" linkLabel="Detalle" />
+          {data.budgets.length === 0 ? <Empty icon="wallet" tone="violet">Sin presupuestos. <Link className="link" href="/home/budget">Crear uno</Link></Empty> : (
             <ul className="space-y-3">
               {data.budgets.map((b) => {
                 const pct = b.amount_minor ? Math.min(100, Math.round((b.spent_minor / b.amount_minor) * 100)) : 0;
@@ -158,7 +168,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   <li key={b.id}>
                     <div className="flex justify-between text-sm"><span>{b.name}</span><span className="tabular-nums">{formatMoney(b.spent_minor)} / {formatMoney(b.amount_minor)}</span></div>
                     <div className="mt-1 h-2 rounded-full bg-paper" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${b.name}: ${pct}% gastado`}>
-                      <div className={`h-2 rounded-full ${pct >= 100 ? "bg-danger" : pct >= 80 ? "bg-warn" : "bg-brand"}`} style={{ width: `${pct}%` }} />
+                      <div className={`h-2 rounded-full ${pct >= 100 ? "bg-danger" : pct >= 80 ? "bg-warn" : "bg-gradient-to-r from-violet to-[#9b87d9]"}`} style={{ width: `${pct}%` }} />
                     </div>
                   </li>
                 );

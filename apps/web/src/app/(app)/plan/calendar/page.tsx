@@ -24,7 +24,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: d.tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
   return (
     <>
-      <PageHeader title="Plan" subtitle="Tareas, agenda y comidas" />
+      <PageHeader icon="calendar" tone="brand" title="Plan" subtitle="Tareas, agenda y comidas" />
       <SubNav items={PLAN_NAV} active="/plan/calendar" />
       <ErrorBanner code={sp.e} />
       <div className="mb-4 flex items-center justify-between">
@@ -66,7 +66,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         <p className="muted md:col-span-2">Si el evento se solapa con otro, LIFE SYNC te propondrá moverlo en la pantalla Hoy.</p>
         <div className="md:col-span-2"><button className="btn">Guardar evento</button></div>
       </form>
-      {d.events.length === 0 && <div className="mt-4"><Empty>Esta semana no tiene eventos.</Empty></div>}
+      {d.events.length === 0 && <div className="mt-4"><Empty icon="calendar" tone="sky">Esta semana no tiene eventos.</Empty></div>}
     </>
   );
 }

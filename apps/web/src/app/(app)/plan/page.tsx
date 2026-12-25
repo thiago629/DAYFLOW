@@ -20,7 +20,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   });
   return (
     <>
-      <PageHeader title="Plan" subtitle="Tareas, agenda y comidas" />
+      <PageHeader icon="calendar" tone="brand" title="Plan" subtitle="Tareas, agenda y comidas" />
       <SubNav items={PLAN_NAV} active="/plan" />
       <ErrorBanner code={sp.e} />
       <form action={createTaskAction} className="card mb-5 grid gap-3 md:grid-cols-6">
@@ -42,7 +42,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
 
       <section className="card">
         <h2 className="h2 mb-3">Pendientes ({d.open.length})</h2>
-        {d.open.length === 0 ? <Empty>No tienes tareas pendientes.</Empty> : (
+        {d.open.length === 0 ? <Empty icon="check" tone="brand">No tienes tareas pendientes.</Empty> : (
           <ul className="divide-y divide-line">
             {d.open.map((t) => (
               <li key={t.id} className="flex items-center gap-3 py-2.5">
