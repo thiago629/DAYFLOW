@@ -112,11 +112,14 @@ export async function addItems(sql: Sql, ctx: Ctx, listId: string, text: string)
   const items = parseItems(z.string().max(2000).parse(text));
   if (!items.length) throw new DomainError("VALIDATION_FAILED");
   await one(sql.query(`select id from public.lists where id = $1`, [id]));
+  const ids: string[] = [];
   for (const it of items) {
-    await sql.query(
-      `insert into public.list_items(list_id, name, quantity, unit, category, created_by) values ($1,$2,$3,$4,$5,$6)`,
+    const r = await sql.query<{ id: string }>(
+      `insert into public.list_items(list_id, name, quantity, unit, category, created_by) values ($1,$2,$3,$4,$5,$6) returning id`,
       [id, it.name, it.quantity, it.unit, it.category, ctx.userId]);
+    ids.push(r.rows[0]!.id);
   }
+  return ids;
 }
 
 export async function toggleItem(sql: Sql, ctx: Ctx, itemId: string, done: boolean) {

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { read } from "@/server/session";
 import { base } from "@/server/loaders";
-import { createTaskAction, decideProposalAction, toggleTaskAction, undoProposalAction } from "@/server/actions";
+import { createTaskAction, toggleTaskAction, undoProposalAction } from "@/server/actions";
 import { listTasks, listEvents, localToUtc } from "@/core/domain/planner";
 import { listInventory } from "@/core/domain/inventory";
 import { budgetSummaries, formatMoney } from "@/core/domain/budget";
 import { listProposals, listUndoable } from "@/core/life-sync/engine";
 import { SLOT_LABELS, type Slot } from "@/core/domain/meals";
 import { addDays, todayISO } from "@/core/domain/common";
+import { ProposalCard } from "@/components/ProposalCard";
 import { Empty, ErrorBanner, Notice, ScopeSelect, ScopeTag, fmtDate, fmtTime } from "@/components/ui";
 
 export const metadata = { title: "Hoy" };
@@ -46,23 +47,20 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       <header>
         <p className="muted first-letter:uppercase">{fmtDate(data.today, { weekday: "long", day: "numeric", month: "long" })}</p>
         <h1 className="h1">{greet}, {data.profile.display_name}</h1>
+        <Link href="/assistant" className="mt-3 inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm text-muted hover:text-ink">
+          Dile algo a DAYFLOW o escanea una foto →
+        </Link>
       </header>
       <ErrorBanner code={sp.e} />
       {sp.undone && <Notice>Acción deshecha.</Notice>}
+      {sp.verified && <Notice>Email confirmado.</Notice>}
+      {sp.verifySent && <Notice>Te hemos enviado un nuevo enlace de confirmación.</Notice>}
 
       {data.proposals.length > 0 && (
         <section aria-labelledby="sync-h" className="card border-brand/30 bg-brand-soft/40">
-          <h2 id="sync-h" className="h2 mb-3">Sugerencias de LIFE SYNC</h2>
+          <h2 id="sync-h" className="h2 mb-3">Sugerencias pendientes</h2>
           <ul className="space-y-3">
-            {data.proposals.map((p) => (
-              <li key={p.id} className="rounded-xl bg-white p-3">
-                <p className="text-sm">{p.summary}</p>
-                <div className="mt-2 flex gap-2">
-                  <form action={decideProposalAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="accept" value="1" /><input type="hidden" name="back" value="/today" /><button className="btn py-1.5 text-sm">Aceptar</button></form>
-                  <form action={decideProposalAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="accept" value="0" /><input type="hidden" name="back" value="/today" /><button className="btn-ghost">Descartar</button></form>
-                </div>
-              </li>
-            ))}
+            {data.proposals.map((p) => <ProposalCard key={p.id} p={p} back="/today" />)}
           </ul>
         </section>
       )}

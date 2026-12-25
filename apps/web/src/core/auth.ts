@@ -126,3 +126,96 @@ export async function deleteAccount(db: Database, userId: string): Promise<void>
     await sql.query("delete from auth.users where id = $1", [userId]);
   });
 }
+
+// ───────── Verificación de email y recuperación de contraseña ─────────
+const RESET_TTL_MIN = 60;
+const VERIFY_TTL_HOURS = 48;
+const MAX_EMAIL_REQUESTS_PER_HOUR = 3;
+
+async function issueEmailToken(db: Database, userId: string, kind: "verify" | "reset", ttl: string): Promise<string> {
+  const token = newToken();
+  await db.asSystem(async (sql) => {
+    // Un token nuevo invalida los anteriores del mismo tipo.
+    await sql.query(`update auth.email_tokens set used_at = now() where user_id = $1 and kind = $2 and used_at is null`, [userId, kind]);
+    await sql.query(`insert into auth.email_tokens(user_id, kind, token_hash, expires_at) values ($1,$2,$3, now() + $4::interval)`,
+      [userId, kind, sha256(token), ttl]);
+  });
+  return token;
+}
+
+async function emailRateLimited(db: Database, key: string): Promise<boolean> {
+  return db.asSystem(async (sql) => {
+    const n = await sql.query<{ n: number }>(
+      `select count(*)::int as n from auth.login_attempts where key = $1 and at > now() - interval '1 hour'`, [key]);
+    if ((n.rows[0]?.n ?? 0) >= MAX_EMAIL_REQUESTS_PER_HOUR) return true;
+    await sql.query(`insert into auth.login_attempts(key) values ($1)`, [key]);
+    return false;
+  });
+}
+
+/** Envía el enlace de verificación al email del usuario. */
+export async function sendVerificationEmail(db: Database, userId: string, appUrl: string, send: (to: string, subject: string, text: string) => Promise<void>) {
+  const u = (await db.asSystem((sql) => sql.query<{ email: string; email_verified_at: string | null }>(
+    `select email, email_verified_at from auth.users where id = $1`, [userId]))).rows[0];
+  if (!u || u.email_verified_at) return;
+  if (await emailRateLimited(db, sha256(`verify|${userId}`))) throw new DomainError("RATE_LIMITED");
+  const token = await issueEmailToken(db, userId, "verify", `${VERIFY_TTL_HOURS} hours`);
+  await send(u.email, "Confirma tu email en DAYFLOW",
+    `Hola:\n\nConfirma tu email abriendo este enlace (caduca en ${VERIFY_TTL_HOURS} horas):\n${appUrl}/verify/${token}\n\nSi no has creado una cuenta en DAYFLOW, ignora este mensaje.`);
+}
+
+export async function verifyEmail(db: Database, token: string): Promise<string> {
+  const t = z.string().min(20).max(100).parse(token);
+  return db.asSystem(async (sql) => {
+    const r = await sql.query<{ user_id: string }>(
+      `update auth.email_tokens set used_at = now() where token_hash = $1 and kind = 'verify' and used_at is null and expires_at > now() returning user_id`, [sha256(t)]);
+    const userId = r.rows[0]?.user_id;
+    if (!userId) throw new DomainError("INVITATION_INVALID", "TOKEN_INVALID");
+    await sql.query(`update auth.users set email_verified_at = coalesce(email_verified_at, now()) where id = $1`, [userId]);
+    await sql.query(`insert into public.audit_logs(actor_user_id, action) values ($1, 'auth.email_verified')`, [userId]);
+    return userId;
+  });
+}
+
+export async function isEmailVerified(db: Database, userId: string): Promise<boolean> {
+  const r = await db.asSystem((sql) => sql.query<{ v: boolean }>(`select email_verified_at is not null as v from auth.users where id = $1`, [userId]));
+  return r.rows[0]?.v ?? false;
+}
+
+/**
+ * Solicitud de recuperación. Siempre responde igual exista o no el email (no revela cuentas).
+ * Límite: 3 solicitudes/hora por email.
+ */
+export async function requestPasswordReset(db: Database, email: string, appUrl: string, send: (to: string, subject: string, text: string) => Promise<void>): Promise<void> {
+  const e = loginSchema.shape.email.parse(email);
+  if (await emailRateLimited(db, sha256(`reset|${e}`))) return;
+  const u = (await db.asSystem((sql) => sql.query<{ id: string }>(`select id from auth.users where email = $1`, [e]))).rows[0];
+  if (!u) return;
+  const token = await issueEmailToken(db, u.id, "reset", `${RESET_TTL_MIN} minutes`);
+  await send(e, "Restablece tu contraseña de DAYFLOW",
+    `Hola:\n\nPara elegir una contraseña nueva abre este enlace (caduca en ${RESET_TTL_MIN} minutos y solo sirve una vez):\n${appUrl}/reset/${token}\n\nSi no lo has pedido tú, ignora este mensaje: tu contraseña no cambia.`);
+}
+
+/** Cambia la contraseña con un token válido y cierra todas las sesiones abiertas. */
+export async function resetPassword(db: Database, token: string, newPassword: string): Promise<void> {
+  const t = z.string().min(20).max(100).parse(token);
+  const pw = registerSchema.shape.password.parse(newPassword);
+  const hash = await hashPassword(pw);
+  await db.asSystem(async (sql) => {
+    const r = await sql.query<{ user_id: string }>(
+      `update auth.email_tokens set used_at = now() where token_hash = $1 and kind = 'reset' and used_at is null and expires_at > now() returning user_id`, [sha256(t)]);
+    const userId = r.rows[0]?.user_id;
+    if (!userId) throw new DomainError("INVITATION_INVALID", "TOKEN_INVALID");
+    await sql.query(`update auth.users set password_hash = $2, email_verified_at = coalesce(email_verified_at, now()) where id = $1`, [userId, hash]);
+    await sql.query(`delete from auth.sessions where user_id = $1`, [userId]);
+    await sql.query(`insert into public.audit_logs(actor_user_id, action) values ($1, 'auth.password_reset')`, [userId]);
+  });
+}
+
+/** Comprueba si un token de restablecimiento sigue vigente (para mostrar el formulario o un error). */
+export async function resetTokenValid(db: Database, token: string): Promise<boolean> {
+  if (!token || token.length > 100) return false;
+  const r = await db.asSystem((sql) => sql.query(
+    `select 1 from auth.email_tokens where token_hash = $1 and kind = 'reset' and used_at is null and expires_at > now()`, [sha256(token)]));
+  return r.rows.length > 0;
+}

@@ -9,6 +9,7 @@ export type ErrorCode =
   | "INVITATION_INVALID"
   | "CONSENT_REQUIRED"
   | "AI_UNAVAILABLE"
+  | "EMAIL_UNAVAILABLE"
   | "INTERNAL";
 
 export class DomainError extends Error {
@@ -26,9 +27,10 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CONFLICT: "Ese elemento ya existe o ha cambiado. Recarga e inténtalo de nuevo.",
   BUSINESS_RULE: "La acción no cumple las reglas (por ejemplo, contiene un alérgeno declarado).",
   RATE_LIMITED: "Demasiados intentos. Espera unos minutos.",
-  INVITATION_INVALID: "La invitación no es válida, ya se usó o ha caducado.",
+  INVITATION_INVALID: "El enlace no es válido, ya se usó o ha caducado.",
   CONSENT_REQUIRED: "Para guardar alergias o intolerancias necesitamos tu consentimiento explícito.",
   AI_UNAVAILABLE: "El asistente IA no está disponible.",
+  EMAIL_UNAVAILABLE: "El envío de emails no está configurado todavía.",
   INTERNAL: "Ha ocurrido un error inesperado.",
 };
 

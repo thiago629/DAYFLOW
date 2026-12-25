@@ -92,3 +92,10 @@ export function formObject(fd: FormData): Record<string, unknown> {
   }
   return o;
 }
+
+/** URL pública de la app para enlaces en emails. En producción debe fijarse APP_URL (evita inyección de cabecera Host). */
+export async function appUrl(): Promise<string> {
+  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
+  const h = await headers();
+  return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;
+}
