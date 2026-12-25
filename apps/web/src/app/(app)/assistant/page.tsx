@@ -21,7 +21,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <Link href="/today" className="link text-sm">← Hoy</Link>
-      <PageHeader title="Asistente IA" subtitle="Dile a DAYFLOW lo que necesitas o enséñale una foto. Tú decides qué se guarda." />
+      <PageHeader icon="sparkle" tone="violet" title="Asistente IA" subtitle="Dile a DAYFLOW lo que necesitas o enséñale una foto. Tú decides qué se guarda." />
       <ErrorBanner code={sp.e} />
       {!on ? (
         <section className="card space-y-2">

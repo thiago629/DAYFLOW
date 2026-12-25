@@ -32,7 +32,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
   const day = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: d.tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
   return (
     <>
-      <PageHeader title="Plan" subtitle="Tareas, agenda, comidas y entreno" />
+      <PageHeader icon="calendar" tone="brand" title="Plan" subtitle="Tareas, agenda, comidas y entreno" />
       <SubNav items={PLAN_NAV} active="/plan/workouts" />
       <ErrorBanner code={sp.e} />
 
@@ -53,7 +53,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
 
       <section className="card mb-5">
         <h2 className="h2 mb-3">Próximos entrenos</h2>
-        {d.upcoming.length === 0 ? <Empty>No tienes entrenos programados.</Empty> : (
+        {d.upcoming.length === 0 ? <Empty icon="dumbbell" tone="brand">No tienes entrenos programados.</Empty> : (
           <ul className="divide-y divide-line">
             {d.upcoming.map((s) => (
               <li key={s.id} className="flex items-center gap-3 py-2 text-sm">
@@ -78,7 +78,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
 
       <section className="card mb-5">
         <h2 className="h2 mb-3">Rutinas</h2>
-        {d.plans.length === 0 ? <Empty>Crea tu primera rutina (p. ej. «Pierna» o «Cuerpo completo»).</Empty> : (
+        {d.plans.length === 0 ? <Empty icon="dumbbell" tone="brand">Crea tu primera rutina (p. ej. «Pierna» o «Cuerpo completo»).</Empty> : (
           <ul className="divide-y divide-line">
             {d.plans.map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-2 text-sm">

@@ -13,7 +13,7 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
   const d = await read(async (sql, ctx) => ({ ...(await base(sql, ctx)), lists: await listLists(sql, ctx, archived ? "archived" : "active") }));
   return (
     <>
-      <PageHeader title="Listas" subtitle="Compra, farmacia, viaje, recados…" />
+      <PageHeader icon="list" tone="sky" title="Listas" subtitle="Compra, farmacia, viaje, recados…" />
       <ErrorBanner code={sp.e} />
       <form action={createListAction} className="card mb-5 grid gap-3 md:grid-cols-4">
         <div className="md:col-span-2"><label className="label" htmlFor="l-title">Nueva lista</label><input id="l-title" name="title" className="input" required maxLength={80} placeholder="p. ej. Súper del sábado" /></div>
@@ -22,7 +22,7 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
         <div><label className="label">Para</label><ScopeSelect households={d.households} /></div>
         <div className="md:col-span-4"><button className="btn">Crear lista</button></div>
       </form>
-      {d.lists.length === 0 ? <Empty>{archived ? "No hay listas archivadas." : "Aún no tienes listas."}</Empty> : (
+      {d.lists.length === 0 ? <Empty icon="list" tone="sky">{archived ? "No hay listas archivadas." : "Aún no tienes listas."}</Empty> : (
         <ul className="grid gap-3 md:grid-cols-2">
           {d.lists.map((l) => (
             <li key={l.id}>

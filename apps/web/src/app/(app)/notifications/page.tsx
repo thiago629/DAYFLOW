@@ -17,12 +17,12 @@ export default async function NotificationsPage() {
   const unread = items.filter((n) => !n.read_at).length;
   return (
     <>
-      <PageHeader title="Avisos" subtitle="Vencimientos, eventos próximos, caducidades, entrenos y sugerencias" />
+      <PageHeader icon="bell" tone="sun" title="Avisos" subtitle="Vencimientos, eventos próximos, caducidades, entrenos y sugerencias" />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <EnableBrowserNotifications />
         {unread > 0 && <form action={markNotificationsReadAction}><button className="btn-ghost">Marcar todo como leído</button></form>}
       </div>
-      {items.length === 0 ? <Empty>No tienes avisos.</Empty> : (
+      {items.length === 0 ? <Empty icon="bell" tone="sun">No tienes avisos.</Empty> : (
         <ul className="card divide-y divide-line">
           {items.map((n) => (
             <li key={n.id} className="flex items-center gap-3 py-2.5 text-sm">

@@ -20,8 +20,8 @@ export function BottomNav() {
           return (
             <li key={it.href} className="flex-1 md:flex-none">
               <Link href={it.href} aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium md:flex-row md:gap-3 md:rounded-xl md:px-3 md:text-sm ${active ? "text-brand md:bg-brand-soft" : "text-muted hover:text-ink"}`}>
-                <svg aria-hidden viewBox="0 0 24 24" className="size-6 md:size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={it.icon} /></svg>
+                className={`group flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition md:flex-row md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-sm ${active ? "text-brand md:bg-white md:shadow-sm" : "text-muted hover:text-ink md:hover:bg-white/60"}`}>
+                <svg aria-hidden viewBox="0 0 24 24" className={`size-6 rounded-lg p-0.5 transition md:size-7 md:p-1 ${active ? "bg-brand-soft" : ""}`} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={it.icon} /></svg>
                 {it.label}
               </Link>
             </li>
