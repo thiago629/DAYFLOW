@@ -3,6 +3,7 @@ import { read } from "@/server/session";
 import { markNotificationsReadAction } from "@/server/actions";
 import { generateReminders, listNotifications } from "@/core/domain/notifications";
 import { getProfile } from "@/core/domain/profile";
+import { vapidConfig } from "@/core/push";
 import { EnableBrowserNotifications } from "@/components/EnableBrowserNotifications";
 import { Empty, PageHeader } from "@/components/ui";
 
@@ -19,7 +20,7 @@ export default async function NotificationsPage() {
     <>
       <PageHeader icon="bell" tone="sun" title="Avisos" subtitle="Vencimientos, eventos próximos, caducidades, entrenos y sugerencias" />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <EnableBrowserNotifications />
+        <EnableBrowserNotifications vapidPublicKey={vapidConfig()?.publicKey ?? null} />
         {unread > 0 && <form action={markNotificationsReadAction}><button className="btn-ghost">Marcar todo como leído</button></form>}
       </div>
       {items.length === 0 ? <Empty icon="bell" tone="sun">No tienes avisos.</Empty> : (
@@ -33,7 +34,7 @@ export default async function NotificationsPage() {
           ))}
         </ul>
       )}
-      <p className="muted mt-4">Los avisos push con la app cerrada requieren desplegarla con HTTPS y claves VAPID; ver docs/development/IMPLEMENTATION_STATUS.md.</p>
+      <p className="muted mt-4">Con la app cerrada, los avisos llegan si el servidor tiene claves VAPID y un cron que llame a /api/cron/push (ver docs/pwa/PUSH_NOTIFICATIONS.md).</p>
     </>
   );
 }

@@ -11,6 +11,7 @@ import { addDays, todayISO } from "@/core/domain/common";
 import { ProposalCard } from "@/components/ProposalCard";
 import { Empty, ErrorBanner, Notice, ScopeSelect, ScopeTag, SectionHead, fmtDate, fmtTime } from "@/components/ui";
 import { HeroScene, Icon } from "@/components/art";
+import { InstallCard } from "@/components/InstallDayflow";
 
 export const metadata = { title: "Hoy" };
 
@@ -62,6 +63,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </div>
       </header>
       <ErrorBanner code={sp.e} />
+      <InstallCard />
       {sp.undone && <Notice>Acción deshecha.</Notice>}
       {sp.verified && <Notice>Email confirmado.</Notice>}
       {sp.verifySent && <Notice>Te hemos enviado un nuevo enlace de confirmación.</Notice>}
