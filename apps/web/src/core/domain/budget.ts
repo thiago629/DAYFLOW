@@ -49,10 +49,11 @@ export async function addExpense(sql: Sql, ctx: Ctx, input: unknown) {
   }).parse(input);
   if (d.amount <= 0) throw new DomainError("VALIDATION_FAILED");
   const [owner, hh] = scopeCols(ctx, d.scope);
-  await sql.query(
+  const r = await one(sql.query<{ id: string }>(
     `insert into public.expenses(owner_user_id, household_id, amount_minor, category, occurred_on, merchant, note, created_by)
-     values ($1,$2,$3,$4,$5,$6,$7,$8)`, [owner, hh, d.amount, d.category, d.occurredOn, d.merchant, d.note, ctx.userId]);
+     values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`, [owner, hh, d.amount, d.category, d.occurredOn, d.merchant, d.note, ctx.userId]));
   await emit(sql, ctx, "ExpenseRecorded", { owner_user_id: owner, household_id: hh }, { amountMinor: d.amount, category: d.category });
+  return r.id;
 }
 
 export async function deleteExpense(sql: Sql, _ctx: Ctx, id: string) {

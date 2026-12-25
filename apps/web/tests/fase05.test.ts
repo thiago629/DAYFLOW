@@ -1,5 +1,6 @@
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
-import { createDatabase, type Database, type Sql } from "@/core/db/database";
+import type { Database, Sql } from "@/core/db/database";
+import { testDatabase } from "./db";
 import { register } from "@/core/auth";
 import { toDomainError } from "@/core/errors";
 import * as hh from "@/core/domain/households";
@@ -20,7 +21,7 @@ const expectCode = async (p: Promise<unknown>, code: string) => {
 const TZ = "Europe/Madrid";
 
 beforeAll(async () => {
-  db = await createDatabase();
+  db = await testDatabase();
   ana = await register(db, { email: "ana5@example.test", password: "contraseña-segura-1", displayName: "Ana" });
   beto = await register(db, { email: "beto5@example.test", password: "contraseña-segura-2", displayName: "Beto" });
   home = await as(ana, (sql) => hh.createHousehold(sql, { userId: ana }, { name: "Casa" }));

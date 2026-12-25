@@ -2,8 +2,9 @@
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { getDb } from "./db";
-import { clearSessionCookie, clientKey, formObject, mutate, requireUser, sessionToken, setSessionCookie, withParam } from "./session";
+import { appUrl, clearSessionCookie, clientKey, formObject, mutate, requireUser, sessionToken, setSessionCookie, withParam } from "./session";
 import * as auth from "@/core/auth";
+import { sendMail } from "@/core/mail";
 import { toDomainError } from "@/core/errors";
 import * as hh from "@/core/domain/households";
 import * as planner from "@/core/domain/planner";
@@ -13,6 +14,7 @@ import * as budget from "@/core/domain/budget";
 import * as meals from "@/core/domain/meals";
 import * as profile from "@/core/domain/profile";
 import * as wk from "@/core/domain/workouts";
+import * as notif from "@/core/domain/notifications";
 import { decideProposal, undoProposal } from "@/core/life-sync/engine";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "");
@@ -26,7 +28,10 @@ export async function registerAction(fd: FormData) {
   const db = await getDb();
   let err: string | null = null;
   try {
-    await auth.register(db, { email: s(fd, "email"), password: s(fd, "password"), displayName: s(fd, "displayName") });
+    const userId = await auth.register(db, { email: s(fd, "email"), password: s(fd, "password"), displayName: s(fd, "displayName") });
+    // El fallo al enviar el email no impide crear la cuenta: se puede reenviar desde la app.
+    await auth.sendVerificationEmail(db, userId, await appUrl(), mailer(db)).catch((e) =>
+      console.error(JSON.stringify({ level: "warn", msg: "auth.verification_email_failed", error: String(e) })));
     const { token } = await auth.login(db, { email: s(fd, "email"), password: s(fd, "password") }, await clientKey());
     await setSessionCookie(token);
   } catch (e) {
@@ -65,6 +70,42 @@ export async function deleteAccountAction(fd: FormData) {
   if (err) redirect(withParam("/profile", "e", err));
   await clearSessionCookie();
   redirect("/login?deleted=1");
+}
+
+const mailer = (db: Awaited<ReturnType<typeof getDb>>) => (to: string, subject: string, text: string) => sendMail(db, { to, subject, text });
+
+export async function forgotPasswordAction(fd: FormData) {
+  const db = await getDb();
+  try { await auth.requestPasswordReset(db, s(fd, "email"), await appUrl(), mailer(db)); }
+  catch (e) { if (e instanceof ZodError) redirect("/forgot?e=VALIDATION_FAILED"); console.error(JSON.stringify({ level: "error", msg: "auth.reset_request_failed", error: String(e) })); }
+  redirect("/forgot?sent=1"); // misma respuesta exista o no la cuenta
+}
+
+export async function resetPasswordAction(fd: FormData) {
+  const token = s(fd, "token");
+  if (s(fd, "password") !== s(fd, "password2")) redirect(`/reset/${encodeURIComponent(token)}?e=MISMATCH`);
+  let err: string | null = null;
+  try { await auth.resetPassword(await getDb(), token, s(fd, "password")); }
+  catch (e) { err = e instanceof ZodError ? "VALIDATION_FAILED" : toDomainError(e).code; }
+  if (err) redirect(`/reset/${encodeURIComponent(token)}?e=${err}`);
+  await clearSessionCookie();
+  redirect("/login?reset=1");
+}
+
+export async function verifyEmailAction(fd: FormData) {
+  const token = s(fd, "token");
+  let err: string | null = null;
+  try { await auth.verifyEmail(await getDb(), token); } catch (e) { err = e instanceof ZodError ? "INVITATION_INVALID" : toDomainError(e).code; }
+  redirect(err ? `/verify/${encodeURIComponent(token)}?e=${err}` : "/today?verified=1");
+}
+
+export async function resendVerificationAction(fd: FormData) {
+  const userId = await requireUser();
+  const db = await getDb();
+  const to = back(fd, "/today");
+  let err: string | null = null;
+  try { await auth.sendVerificationEmail(db, userId, await appUrl(), mailer(db)); } catch (e) { err = toDomainError(e).code; }
+  redirect(withParam(to, err ? "e" : "verifySent", err ?? "1"));
 }
 
 // ───────── Onboarding / hogar ─────────
@@ -164,7 +205,10 @@ export async function decideProposalAction(fd: FormData) {
   const userId = await requireUser();
   const to = back(fd, "/today");
   let err: string | null = null;
-  try { await decideProposal(await getDb(), userId, s(fd, "id"), s(fd, "accept") === "1"); } catch (e) { err = toDomainError(e).code; }
+  const sel = fd.getAll("sel").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n >= 0);
+  // Propuestas del asistente: solo se aplican las acciones marcadas (ninguna marcada → error, nunca "todas").
+  const selected = fd.has("partial") ? sel : undefined;
+  try { await decideProposal(await getDb(), userId, s(fd, "id"), s(fd, "accept") === "1", selected); } catch (e) { err = toDomainError(e).code; }
   // Ejecuta reglas derivadas (p. ej. revalidación de conflictos) mediante una mutación vacía.
   await mutate(err ? withParam(to, "e", err) : to, async () => undefined);
 }
@@ -336,4 +380,10 @@ export async function skipWorkoutAction(fd: FormData) {
 export async function deleteWorkoutAction(fd: FormData) {
   const sessionId = s(fd, "sessionId");
   await mutate(`/plan/workouts/session/${sessionId}`, (sql, ctx) => wk.deleteSession(sql, ctx, sessionId), { to: () => "/plan/workouts" });
+}
+
+// ───────── Avisos ─────────
+export async function markNotificationsReadAction(fd: FormData) {
+  const id = s(fd, "id");
+  await mutate("/notifications", (sql) => notif.markRead(sql, id || undefined));
 }

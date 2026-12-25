@@ -1,6 +1,6 @@
-# Estado de implementación — Fases 04 y 05
+# Estado de implementación — Fases 04, 05 y 06
 
-Fecha: 2026-12-25 · App: `apps/web` · Fase 04 en `main`; Fase 05 en `feat/fase-05-entreno-y-mejoras`
+Fecha: 2026-12-25 · App: `apps/web` · Fases 04–05 en `main`; Fase 06 en `feat/fase-06-completar`
 
 Este documento separa **lo que está construido y probado** de lo que **no existe todavía**. Nada de lo marcado como pendiente debe presentarse como funcionalidad.
 
@@ -10,12 +10,21 @@ Este documento separa **lo que está construido y probado** de lo que **no exist
 cd apps/web
 npm install
 npm run dev        # http://localhost:3000  (datos en apps/web/.data/pg)
-npm test           # 37 tests: dominio, seguridad, LIFE SYNC y entreno
+npm test           # 52 tests: dominio, seguridad, LIFE SYNC, entreno, email, IA (con doble de pruebas), tiempo real
 npm run typecheck
 npm run build && npm start
 ```
 
 `npm run db:reset` borra la base de datos local.
+
+Probar contra Postgres real (p. ej. un contenedor local desechable):
+
+```bash
+docker run -d --name dayflow-pg -e POSTGRES_PASSWORD=solo-local -p 127.0.0.1:55432:5432 postgres:17
+docker exec dayflow-pg psql -U postgres -c "create role dayflow_app login password 'solo-local' createdb createrole bypassrls;"
+TEST_DATABASE_URL=postgres://dayflow_app:solo-local@127.0.0.1:55432/postgres npm test   # cada fichero crea su BD
+DATABASE_URL=postgres://dayflow_app:solo-local@127.0.0.1:55432/dayflow npm start       # (crear antes la BD dayflow)
+```
 
 ## Construido y verificado
 
@@ -35,28 +44,46 @@ npm run build && npm start
 | Entrenamiento (Fase 05) | 25 ejercicios curados + propios, rutinas (series/reps/peso/descanso), programar sesión (crea evento personal en el calendario), registrar series, completar con esfuerzo, saltar (libera el hueco), historial, mejores marcas y resumen semanal. **Estrictamente personal** (RLS: ni el hogar lo ve) | Tests (incluido aislamiento RLS) + navegador |
 | Deshacer LIFE SYNC (Fase 05) | Las propuestas aceptadas guardan cómo revertirse; botón «Deshacer» en Hoy durante 24 h. No pisa cambios manuales posteriores (CONFLICT). Deshacer no vuelve a generar la misma propuesta | Tests + navegador |
 | Transferir hogar (Fase 05) | El owner cede la propiedad a otro miembro activo (confirmación escribiendo TRANSFERIR) y pasa a admin; después puede salir o borrar su cuenta | Tests |
-| Asistente IA | Resumen del día vía Anthropic (`claude-haiku-5-5`) con datos minimizados y límite 20/hora | **Solo el camino «no configurado» está probado.** El camino con clave real no se ha ejecutado (no hay clave) |
+| Verificar email (Fase 06) | Enlace de un solo uso (48 h, hash en BD) al registrarse; aviso en la app con «reenviar»; pedir otro invalida el anterior | Tests + navegador (buzón local) |
+| Recuperar contraseña (Fase 06) | Enlace de 60 min de un solo uso; misma respuesta exista o no el email; máx. 3/hora; cierra todas las sesiones | Tests + navegador (buzón local) |
+| Email | Resend si hay `RESEND_API_KEY` + `MAIL_FROM`; si no, en local se guarda en `/dev/mail`; en producción falla con `EMAIL_UNAVAILABLE` | Tests + navegador. **El envío real por Resend no se ha probado** (no hay cuenta) |
+| Tiempo real (Fase 06) | Triggers marcan cada cambio por usuario/hogar (`change_marks`, con RLS); la app consulta `/api/changes` cada 15 s y al volver a la pestaña, y refresca si otro miembro cambió algo (no mientras escribes) | Tests (visibilidad por hogar) + navegador |
+| Avisos (Fase 06) | Tareas que vencen hoy, eventos en 2 h, caducidades, entreno de hoy y propuestas nuevas; sin duplicados; campana con contador; notificación del navegador si das permiso | Tests + navegador |
+| PWA (Fase 06) | Manifest, icono, service worker e instalación; página `/offline`. **No se cachean datos personales** | Build + navegador (SW registrado) |
+| Postgres real (Fase 06) | `DATABASE_URL` usa postgres.js; migraciones con bloqueo consultivo; RLS idéntica | **Los 52 tests pasan contra Postgres 17** (contenedor local, usuario no superusuario con BYPASSRLS) |
+| JUST TELL DAYFLOW (Fase 06) | Texto libre → la IA devuelve tareas, eventos, compra, gastos y entrenos (salida estructurada validada con Zod) → **propuesta**: marcas qué aplicar, se ejecuta con las validaciones del dominio y RLS, y se puede deshacer 24 h. El ámbito (personal/hogar) lo decide el usuario, no la IA. 30/hora | Tests con un doble de IA **solo en tests**. **Sin clave real: no se ha llamado a la API** |
+| Escaneo de despensa y tickets (Fase 06) | Foto (JPEG/PNG/WebP ≤ 5 MB, se comprueba la firma del fichero) → alimentos con confianza (los de confianza baja vienen desmarcados) o ticket → gasto + alimentos. La foto no se guarda. 20/hora | Tests con doble de IA. **Sin clave real: no se ha llamado a la API** |
+| Asistente IA | Resumen del día vía Anthropic (`claude-haiku-5-5`) con datos minimizados y límite 20/hora. Gateway con el SDK oficial, salidas estructuradas y gestión de `refusal` | **Solo el camino «no configurado» está probado en la app.** El camino con clave real no se ha ejecutado (no hay clave) |
 
 ## No construido (pendiente)
 
-- Verificación de email y recuperación de contraseña (requiere proveedor de email).
-- Escaneo de despensa por foto (SCAN MY HOME) y tickets (SMART RECEIPTS).
-- JUST TELL DAYFLOW (entrada por lenguaje natural con IA) y herramientas del asistente.
-- Tiempo real entre dispositivos (ahora hay que recargar para ver cambios de otro miembro).
-- Notificaciones push, PWA offline, i18n más allá de es-ES.
-- Planes de pago / entitlements.
+- **Planes de pago / entitlements**: no se construyen sin tu autorización expresa.
+- **Push con la app cerrada**: requiere desplegar con HTTPS y claves VAPID. Ahora los avisos llegan con la app abierta (o en segundo plano en la pestaña).
+- **Offline con datos**: la PWA muestra una página sin conexión; no guarda datos personales en el dispositivo (decisión de privacidad).
+- i18n más allá de es-ES.
 - Deshacer la sincronización automática plan → lista de compra (se recalcula sola; no tiene botón de deshacer).
+- Despliegue público: no se ha publicado nada.
+
+## Qué necesitas tú para activar lo que falta (sin coste por mi parte)
+
+| Para | Necesitas | Dónde se configura |
+|---|---|---|
+| IA (asistente, JUST TELL, escaneo) | Una clave de Anthropic (tiene coste por uso) | `ANTHROPIC_API_KEY` |
+| Emails reales | Cuenta en Resend y un dominio verificado | `RESEND_API_KEY`, `MAIL_FROM`, `APP_URL` |
+| Producción | Un Postgres gestionado (Supabase, Neon…) y un hosting con HTTPS | `DATABASE_URL` |
 
 ## Riesgos conocidos
 
-1. **PGlite no es para producción**: un solo proceso escribe la BD. Antes de usuarios reales, migrar a Postgres gestionado (las migraciones son compatibles; quitar el shim y usar Supabase Auth o mantener la auth propia con email).
+1. **PGlite no es para producción**: un solo proceso escribe la BD. Para usuarios reales usa `DATABASE_URL` (probado contra Postgres 17 local; **no** contra un proveedor gestionado concreto). Si el proveedor no permite BYPASSRLS al usuario de la app, habrá que mover la auth interna a funciones SECURITY DEFINER.
 2. **Recetas y alérgenos**: datos curados a mano, revisados pero no por un profesional de nutrición. Los ingredientes procesados se marcan como «datos parciales». El aviso legal se muestra siempre.
 3. **Precios**: estimaciones orientativas fijas por ingrediente, no precios de mercado.
-4. El límite de uso de IA vive en memoria del proceso (se reinicia al reiniciar el servidor).
+4. El límite del resumen del día vive en memoria del proceso; los de JUST TELL y escaneo se cuentan en `audit_logs` (persisten).
+5. **Calidad de la IA sin medir**: el texto y las fotos reales no se han probado (no hay clave). Antes de abrirlo a usuarios, probar con una batería de frases y fotos reales y revisar errores. Por diseño nada se guarda sin que el usuario lo acepte.
+6. El tiempo real es por sondeo (15 s), no WebSocket: sencillo y robusto, pero con hasta 15 s de retraso.
 
 ## Siguientes pasos recomendados
 
-1. Revisar esta fase y probar la app en local.
-2. Crear proyecto Supabase (requiere tu cuenta) y aplicar `db/migrations` sin el shim; adaptar `src/core/db/database.ts` a `postgres.js`.
-3. Proveedor de email para verificación y recuperación.
-4. Fase 05 (IA): JUST TELL DAYFLOW y SCAN MY HOME detrás del gateway, con evaluación antes de activar.
+1. Revisar la Fase 06 y probar en local (`npm run dev`; los emails aparecen en http://localhost:3000/dev/mail).
+2. Cuando quieras IA: poner `ANTHROPIC_API_KEY` y probar JUST TELL y el escaneo con datos reales antes de enseñarlo.
+3. Elegir Postgres gestionado + hosting con HTTPS (decisión y coste tuyos) y después activar push (VAPID).
+4. Decidir si habrá planes de pago (Fase de monetización) — requiere tu autorización.

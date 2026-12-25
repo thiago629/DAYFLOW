@@ -1,5 +1,12 @@
 "use server";
-import { read } from "./session";
+import { revalidatePath } from "next/cache";
+import { getDb } from "./db";
+import { read, requireUser } from "./session";
+import { dispatchPending } from "@/core/life-sync/engine";
+import { justTell } from "@/core/assistant/just-tell";
+import { scanImage, validateImage } from "@/core/assistant/scan";
+import { scopeSchema } from "@/core/domain/common";
+import { getProfile } from "@/core/domain/profile";
 import { base } from "./loaders";
 import { complete, DAY_SUMMARY_SYSTEM } from "@/core/ai/gateway";
 import { listEvents, listTasks, localToUtc } from "@/core/domain/planner";
@@ -36,6 +43,45 @@ export async function daySummaryAction(_prev: AiState): Promise<AiState> {
     if (payload === null) return { error: ERROR_MESSAGES.RATE_LIMITED };
     const r = await complete(DAY_SUMMARY_SYSTEM, `<datos>\n${payload}\n</datos>`);
     return { text: r.text };
+  } catch (e) {
+    return { error: ERROR_MESSAGES[toDomainError(e).code] };
+  }
+}
+
+export type AssistantState = { reply?: string; error?: string; proposalId?: string | null };
+
+/** JUST TELL DAYFLOW: texto libre → propuesta revisable. */
+export async function justTellAction(_prev: AssistantState, fd: FormData): Promise<AssistantState> {
+  try {
+    const userId = await requireUser();
+    const db = await getDb();
+    const r = await db.asUser(userId, async (sql) => {
+      const p = await getProfile(sql, { userId });
+      return justTell(sql, { userId }, { text: String(fd.get("text") ?? ""), scope: scopeSchema.parse(String(fd.get("scope") ?? "personal")), tz: p.timezone });
+    });
+    revalidatePath("/", "layout");
+    return { reply: r.reply, proposalId: r.proposalId };
+  } catch (e) {
+    return { error: ERROR_MESSAGES[toDomainError(e).code] };
+  }
+}
+
+/** SCAN MY HOME / SMART RECEIPTS: foto → propuesta revisable. La imagen no se guarda. */
+export async function scanAction(_prev: AssistantState, fd: FormData): Promise<AssistantState> {
+  try {
+    const userId = await requireUser();
+    const file = fd.get("photo");
+    if (!(file instanceof File)) return { error: ERROR_MESSAGES.VALIDATION_FAILED };
+    const image = validateImage(file.type, new Uint8Array(await file.arrayBuffer()));
+    const mode = fd.get("mode") === "receipt" ? "receipt" : "pantry";
+    const db = await getDb();
+    const r = await db.asUser(userId, async (sql) => {
+      const p = await getProfile(sql, { userId });
+      return scanImage(sql, { userId }, { mode, image, scope: scopeSchema.parse(String(fd.get("scope") ?? "personal")), tz: p.timezone });
+    });
+    await dispatchPending(db, userId).catch(() => undefined);
+    revalidatePath("/", "layout");
+    return { reply: r.proposalId ? "Listo. Revisa la propuesta y marca lo que quieras guardar." : (r.note || "No se ha identificado nada en la foto."), proposalId: r.proposalId };
   } catch (e) {
     return { error: ERROR_MESSAGES[toDomainError(e).code] };
   }

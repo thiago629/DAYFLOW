@@ -4,6 +4,7 @@ import { findOverlaps } from "../domain/planner";
 import { planRequirements } from "../domain/meals";
 import { emit } from "./events";
 import { DomainError } from "../errors";
+import { ASSISTANT_OPS, applyAssistantChange, undoAssistantChange } from "./executors";
 
 /**
  * LIFE SYNC ENGINE — reglas deterministas que reaccionan a eventos de dominio.
@@ -203,7 +204,12 @@ export async function listProposals(sql: Sql, status: "pending" | "recent" = "pe
       : `select id, summary, risk, status, rule_code, created_at::text, changes from public.action_proposals where status <> 'pending' order by created_at desc limit 20`)).rows;
 }
 
-export async function decideProposal(db: Database, userId: string, proposalId: string, accept: boolean) {
+/**
+ * Acepta o rechaza una propuesta. `selected` (índices de `changes`) permite aceptar solo una parte:
+ * la propuesta queda como partially_accepted. Todo se ejecuta en una transacción: o se aplica todo lo
+ * elegido o nada.
+ */
+export async function decideProposal(db: Database, userId: string, proposalId: string, accept: boolean, selected?: number[]) {
   const ctx: Ctx = { userId };
   await db.asUser(userId, async (sql) => {
     const p = (await sql.query<{ id: string; changes: { op: string; [k: string]: unknown }[]; status: string; owner_user_id: string | null; household_id: string | null; event_id: string | null }>(
@@ -215,7 +221,15 @@ export async function decideProposal(db: Database, userId: string, proposalId: s
     }
     const results: unknown[] = [];
     const undo: Record<string, unknown>[] = [];
-    for (const ch of p.changes) {
+    const chosen = selected ? p.changes.filter((_, i) => selected.includes(i)) : p.changes;
+    if (!chosen.length) throw new DomainError("VALIDATION_FAILED", "NOTHING_SELECTED");
+    for (const ch of chosen) {
+      if (ASSISTANT_OPS.has(ch.op)) {
+        const r = await applyAssistantChange(sql, ctx, ch);
+        results.push(r.result);
+        undo.push(...r.undo);
+        continue;
+      }
       if (ch.op === "calendar.move") {
         await sql.query(`update public.calendar_events set starts_at = $2, ends_at = $3 where id = $1`, [ch.eventId, ch.startsAt, ch.endsAt]);
         // Evento con causalidad y profundidad: la regla de conflictos lo verá con depth+1 (sin bucles infinitos).
@@ -239,7 +253,8 @@ export async function decideProposal(db: Database, userId: string, proposalId: s
         results.push({ op: ch.op, ok: true, listId: list.id });
       }
     }
-    await sql.query(`update public.action_proposals set status = 'accepted', decided_at = now(), decided_by = $2 where id = $1`, [p.id, userId]);
+    await sql.query(`update public.action_proposals set status = $3, decided_at = now(), decided_by = $2 where id = $1`,
+      [p.id, userId, chosen.length < p.changes.length ? "partially_accepted" : "accepted"]);
     await supersedeResolvedConflicts(sql);
     await sql.query(
       `insert into public.action_executions(proposal_id, actor_user_id, status, result, undo_payload, undo_expires_at)
@@ -260,7 +275,7 @@ export async function listUndoable(sql: Sql): Promise<UndoableRow[]> {
      from public.action_proposals p
      join lateral (select undo_expires_at, undo_payload from public.action_executions x
                    where x.proposal_id = p.id and x.status = 'succeeded' order by x.created_at desc limit 1) x on true
-     where p.status = 'accepted' and x.undo_payload is not null and x.undo_expires_at > now()
+     where p.status in ('accepted','partially_accepted') and x.undo_payload is not null and x.undo_expires_at > now()
      order by p.decided_at desc limit 10`)).rows;
 }
 
@@ -274,13 +289,15 @@ export async function undoProposal(db: Database, userId: string, proposalId: str
     const p = (await sql.query<{ id: string; status: string }>(
       `select id, status from public.action_proposals where id = $1 for update`, [proposalId])).rows[0];
     if (!p) throw new DomainError("NOT_FOUND");
-    if (p.status !== "accepted") throw new DomainError("BUSINESS_RULE", "UNDO_UNAVAILABLE");
+    if (p.status !== "accepted" && p.status !== "partially_accepted") throw new DomainError("BUSINESS_RULE", "UNDO_UNAVAILABLE");
     const x = (await sql.query<{ undo_payload: { op: string; [k: string]: unknown }[] | null; expired: boolean }>(
       `select undo_payload, coalesce(undo_expires_at <= now(), true) as expired from public.action_executions
        where proposal_id = $1 and status = 'succeeded' order by created_at desc limit 1`, [p.id])).rows[0];
     if (!x?.undo_payload || x.expired) throw new DomainError("BUSINESS_RULE", "UNDO_UNAVAILABLE");
     const results: unknown[] = [];
     for (const u of x.undo_payload) {
+      const assistant = await undoAssistantChange(sql, { userId }, u);
+      if (assistant) { results.push(assistant); continue; }
       if (u.op === "calendar.move") {
         const cur = (await sql.query<{ starts_at: string }>(
           `select starts_at::text from public.calendar_events where id = $1 for update`, [u.eventId])).rows[0];

@@ -1,5 +1,6 @@
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
-import { createDatabase, type Database, type Sql } from "@/core/db/database";
+import type { Database, Sql } from "@/core/db/database";
+import { testDatabase } from "./db";
 import { register, login, getSessionUserId, logout } from "@/core/auth";
 import { toDomainError } from "@/core/errors";
 import * as hh from "@/core/domain/households";
@@ -19,7 +20,7 @@ let home: string;
 const as = <T,>(u: string, fn: (sql: Sql) => Promise<T>) => db.asUser(u, fn);
 
 beforeAll(async () => {
-  db = await createDatabase();
+  db = await testDatabase();
   ana = await register(db, { email: "ana@example.test", password: "contraseña-segura-1", displayName: "Ana" });
   beto = await register(db, { email: "beto@example.test", password: "contraseña-segura-2", displayName: "Beto" });
   carla = await register(db, { email: "carla@example.test", password: "contraseña-segura-3", displayName: "Carla" });
